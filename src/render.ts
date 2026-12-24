@@ -15,7 +15,7 @@ uniform float temp; uniform float tint; uniform float saturation;
 uniform float fade; uniform float grain; uniform float vignette;
 uniform float strength;
 uniform float pContrast; uniform float pToe; uniform float pShoulder; uniform float pSat;
-uniform vec3 pBlack; uniform vec3 pWhite; uniform vec3 pShadowTint; uniform vec3 pHighTint;
+uniform vec3 pBlack; uniform vec3 pWhite; uniform vec3 pShadowTint; uniform vec3 pMidTint; uniform vec3 pHighTint;
 uniform vec3 bands[6];
 uniform float pMono; uniform vec3 pMonoMix; uniform float pGrain;
 uniform float pGain; uniform float pFall; uniform float pGlow;
@@ -171,6 +171,7 @@ vec3 film(vec3 c) {
   }
   float y = dot(c, LUMA);
   c += pShadowTint * (1.0 - smoothstep(0.0, 0.6, y)) + pHighTint * smoothstep(0.35, 0.95, y);
+  c += pMidTint * 4.0 * y * (1.0 - y);
   return mix(pBlack, pWhite, clamp(c, 0.0, 1.0));
 }
 
@@ -212,7 +213,7 @@ export function uniformMap(e: Edit, w: number, h: number, clean = false) {
     fade: a.fade / 100, grain: a.grain / 100, vignette: a.vignette / 100,
     strength: e.strength / 100,
     pContrast: l.contrast, pToe: l.toe, pShoulder: l.shoulder, pSat: l.sat,
-    pBlack: l.black, pWhite: l.white, pShadowTint: l.shadowTint, pHighTint: l.highTint,
+    pBlack: l.black, pWhite: l.white, pShadowTint: l.shadowTint, pMidTint: l.midTint, pHighTint: l.highTint,
     bands: [...b.red, ...b.yellow, ...b.green, ...b.cyan, ...b.blue, ...b.magenta],
     pMono: l.mono, pMonoMix: l.monoMix, pGrain: clean ? 0 : l.grain,
     pGain: l.gain, pFall: clean ? 0 : l.fall, pGlow: clean ? 0 : l.glow,

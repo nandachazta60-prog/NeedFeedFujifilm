@@ -9,6 +9,7 @@ export type Look = {
   black: [number, number, number]; // warna titik hitam
   white: [number, number, number]; // warna titik putih
   shadowTint: [number, number, number];
+  midTint: [number, number, number]; // warna nada tengah
   highTint: [number, number, number];
   bands: { red: Band; yellow: Band; green: Band; cyan: Band; blue: Band; magenta: Band };
   mono: number; // 1 = hitam putih
@@ -34,7 +35,7 @@ const flat: Band = [0, 1, 0];
 const base: Look = {
   contrast: 0, toe: 0, shoulder: 0, sat: 1,
   black: [0, 0, 0], white: [1, 1, 1],
-  shadowTint: [0, 0, 0], highTint: [0, 0, 0],
+  shadowTint: [0, 0, 0], midTint: [0, 0, 0], highTint: [0, 0, 0],
   bands: { red: flat, yellow: flat, green: flat, cyan: flat, blue: flat, magenta: flat },
   mono: 0, monoMix: [0.3, 0.59, 0.11], grain: 0,
   gain: 0, fall: 0, glow: 0, scan: 0, leak: 0,
@@ -292,9 +293,9 @@ export const PRESETS: Preset[] = [
     look: look({ gain: 1.15, fall: 0.42, glow: 0.24, contrast: 0.0, toe: -0.2, shoulder: 0.34, sat: 0.8, black: [0.075, 0.072, 0.09], white: [0.99, 0.965, 0.895], shadowTint: [-0.004, 0.006, 0.014], highTint: [0.022, 0.01, -0.024], bands: { red: [5, 1.0, 0.01], yellow: [-4, 0.95, 0.01], green: [10, 0.8, 0.01], cyan: [-6, 0.95, 0.01], blue: [-14, 0.9, 0.01], magenta: [8, 0.92, 0.01] }, grain: 0.1 }),
   },
   {
-    id: 'cam-x', group: 'kamera', name: 'X Klasik', note: 'Kamera saku film, kalem dan hangat',
+    id: 'cam-x', group: 'kamera', name: 'X Klasik', note: 'Putih lembut, merah muda, bayangan cokelat',
     label: ['#B9BEC1', '#FF6B45'],
-    look: look({ contrast: 0.28, toe: 0.22, shoulder: 0.24, sat: 0.84, black: [0.02, 0.024, 0.022], white: [0.992, 0.98, 0.95], shadowTint: [-0.01, 0.006, 0.006], highTint: [0.018, 0.007, -0.02], bands: { red: [4, 1.06, -0.01], yellow: [-2, 0.92, 0], green: [6, 0.76, -0.035], cyan: [-6, 0.82, -0.02], blue: [-10, 0.84, -0.035], magenta: [6, 0.88, 0] }, fall: 0.18, grain: 0.14 }),
+    look: look({ contrast: 0.1, toe: -0.12, shoulder: 0.06, sat: 0.86, black: [0.012, 0.012, 0.01], white: [0.985, 0.98, 0.975], shadowTint: [-0.017, 0.006, -0.010], midTint: [0.052, -0.011, -0.044], highTint: [0.019, -0.005, -0.008], bands: { red: [6, 1.14, 0], yellow: [-6, 0.96, -0.01], green: [10, 0.66, -0.03], cyan: [-6, 0.6, -0.02], blue: [-12, 0.62, -0.03], magenta: [14, 0.86, 0] }, fall: 0.2, glow: 0.42, grain: 0.2 }),
   },
   {
     id: 'cam-slr', group: 'kamera', name: 'SLR 35', note: 'Lensa lama, warna dalam dan berbutir',
