@@ -115,7 +115,7 @@ export function Schedule({ photos, onClose }: { photos: Photo[]; onClose: () => 
         {waiting.map((p) => <Item key={p.id} post={p} onPress={() => setView({ at: 'tulis', post: p })} />)}
         {posted.length > 0 && <Text style={s.section}>Sudah terposting</Text>}
         {posted.map((p) => <Item key={p.id} post={p} onPress={p.tautan ? () => { Linking.openURL(p.tautan!); } : undefined} />)}
-        <View style={{ alignItems: 'flex-start', marginLeft: -14 }}><Button title="Putuskan server" onPress={disconnect} /></View>
+        <View style={{ alignItems: 'flex-start', marginLeft: -12 }}><Button title="Putuskan server" onPress={disconnect} /></View>
       </ScrollView>
     </View>
   );
@@ -217,7 +217,7 @@ function Compose({ conn, photo, post, onBack, onDone, lock }: {
             {image ? <Image source={{ uri: image }} style={[s.preview, { aspectRatio: reel ? 9 / 16 : photo.edit.aspect === '1:1' ? 1 : 4 / 5 }]} accessibilityLabel="Hasil yang akan diposting" /> : null}
           </>
         )}
-        {post && <View style={{ alignItems: 'flex-start', marginLeft: -14 }}><Button title="Hapus jadwal" kind="danger" icon="trash-2" disabled={!!step} onPress={cancel} /></View>}
+        {post && <View style={{ alignItems: 'flex-start', marginLeft: -12 }}><Button title="Hapus jadwal" kind="danger" icon="trash-2" disabled={!!step} onPress={cancel} /></View>}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -227,18 +227,18 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.card },
   bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 6 },
   body: { paddingHorizontal: 16, paddingBottom: 32, gap: 16 },
-  title: { fontFamily: F.title, fontSize: 30, letterSpacing: -0.5, color: C.ink },
+  title: { fontFamily: F.title, fontSize: 34, color: C.ink },
   section: { fontFamily: F.bold, fontSize: 18, color: C.ink, marginTop: 8 },
   label: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   warn: { flexShrink: 1, fontFamily: F.text, fontSize: 15, lineHeight: 21, color: C.red },
-  item: { gap: 3, padding: 14, backgroundColor: C.paper, borderRadius: 6 },
+  item: { gap: 3, padding: 18, backgroundColor: C.paper, borderRadius: 24 },
   itemTitle: { fontFamily: F.bold, fontSize: 17, color: C.ink },
   itemText: { fontFamily: F.text, fontSize: 15, lineHeight: 21, color: C.dim },
-  input: { minHeight: 48, paddingHorizontal: 12, backgroundColor: C.paper, borderRadius: 4, fontFamily: F.text, fontSize: 16, color: C.ink },
+  input: { minHeight: 48, paddingHorizontal: 16, backgroundColor: C.paper, borderRadius: 18, fontFamily: F.text, fontSize: 16, color: C.ink },
   caption: { minHeight: 120, paddingVertical: 12, textAlignVertical: 'top' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, borderRadius: 20, overflow: 'hidden' },
   tile: { width: '32.8%', aspectRatio: 3 / 4 },
   fill: { flex: 1, backgroundColor: C.line },
   badge: { position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 2, backgroundColor: C.ink, color: '#fff', fontFamily: F.bold, fontSize: 12 },
-  preview: { width: '100%', maxWidth: 320, backgroundColor: C.line },
+  preview: { width: '100%', maxWidth: 320, borderRadius: 20, backgroundColor: C.line },
 });

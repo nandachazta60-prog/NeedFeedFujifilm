@@ -1,17 +1,20 @@
-# Selaras
+# KenKa
 
 Edit foto dan Reels dengan preset bergaya film, lalu susun feed Instagram. Android, iPhone, dan web dari satu kode (Expo + Skia).
 
 - `src/presets.ts`: angka tiap preset. Ubah di sini untuk menyetel warna.
 - `src/render.ts`: shader warna, dipakai pratinjau, thumbnail, dan hasil akhir.
 - `src/edit.ts`: daftar bingkai dan warnanya. Bentuk bingkai digambar di `src/render.ts`.
+- `src/Home.tsx`, `src/NavBar.tsx`, `src/Logo.tsx`: beranda, bilah bawah, dan logo.
+- `src/Soon.tsx`: halaman Kolase dan Template yang isinya menyusul.
 - `src/Feed.tsx`, `src/Editor.tsx`, `src/ReelEditor.tsx`: layar edit dan feed.
 - `src/Schedule.tsx`, `src/server.ts`: jadwal posting ke Instagram (hanya di aplikasi HP).
 - `supabase/`: server yang memposting pada jamnya.
 - `modules/selaras-video`: potong, warnai, dan ekspor video MP4 1080x1920 (Android dan iPhone), serta pemutar pratinjau Android.
+- ID aplikasi tetap `app.selaras.feed` (nama lama) supaya pembaruan tidak menghapus feed yang sudah ada.
 - `app.config.js`: pengaturan khusus Android dan web. Build web dengan `npm run build:web`.
 
-Preset adalah racikan sendiri yang meniru karakter film, bukan profil resmi Fujifilm atau Kodak.
+Preset adalah racikan sendiri yang meniru karakter film, bukan profil resmi Fujifilm, Ricoh, Canon, Kodak, atau merek lain.
 
 ```bash
 npm install

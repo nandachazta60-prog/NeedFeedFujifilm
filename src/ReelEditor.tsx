@@ -8,7 +8,7 @@ import { AdjustPanel, PresetPanel, Row, Tabs, TextPanel, Zoom, type TabItem } fr
 import { cover, decode, drawOverlay, reelJob, renderJpeg, shrink } from './render';
 import { Stage, VideoResult } from './Stage';
 import * as storage from './storage';
-import { C, F, PANEL } from './theme';
+import { C, F, PANEL, R } from './theme';
 import { Timeline, type Playhead } from './Timeline';
 import { Button, Confirm, IconButton, Note } from './ui';
 import { cancelExport, exportVideo, frame } from './video';
@@ -51,7 +51,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
   const h = Math.floor(w / RATIO);
   const overlay = useMemo(
     () => (w > 0 ? createPicture((canvas) => drawOverlay(canvas, edit, w, h), { width: w, height: h }) : null),
-    [edit.text, edit.adjust.vignette, w, h],
+    [edit.text, edit.adjust.vignette, edit.preset, edit.strength, w, h],
   );
 
   const setTime = (t: number) => { playhead.t = t; playhead.show(t); };
@@ -166,7 +166,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
               <View style={s.body}>
                 <Timeline uri={uri} clip={clip} mode="potong" playhead={playhead} onChange={changeClip} />
                 <Zoom edit={edit} onChange={setEdit} />
-                <View style={{ alignItems: 'flex-start', marginLeft: -14 }}>
+                <View style={{ alignItems: 'flex-start', marginLeft: -8 }}>
                   <Button title={clip.muted ? 'Nyalakan suara' : 'Matikan suara'} icon={clip.muted ? 'volume-x' : 'volume-2'} onPress={() => setClip((c) => ({ ...c, muted: !c.muted }))} />
                 </View>
               </View>
@@ -197,9 +197,9 @@ const s = StyleSheet.create({
   triangle: { marginLeft: 5, borderLeftWidth: 20, borderTopWidth: 12, borderBottomWidth: 12, borderLeftColor: '#fff', borderTopColor: 'transparent', borderBottomColor: 'transparent' },
   message: { fontFamily: F.text, fontSize: 14, color: C.dim, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 16 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  panel: { height: PANEL, backgroundColor: C.paper },
-  body: { paddingHorizontal: 16, paddingTop: 10 },
+  panel: { height: PANEL, paddingTop: 4, backgroundColor: C.paper, borderTopLeftRadius: R.l, borderTopRightRadius: R.l, overflow: 'hidden' },
+  body: { paddingHorizontal: 16, paddingTop: 16 },
   value: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  track: { height: 6, backgroundColor: C.line, marginVertical: 14 },
-  fill: { height: 6, backgroundColor: C.green },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: C.line, marginVertical: 14 },
+  fill: { height: 8, backgroundColor: C.green },
 });

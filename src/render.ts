@@ -17,6 +17,7 @@ uniform float pContrast; uniform float pToe; uniform float pShoulder; uniform fl
 uniform vec3 pBlack; uniform vec3 pWhite; uniform vec3 pShadowTint; uniform vec3 pHighTint;
 uniform vec3 bands[6];
 uniform float pMono; uniform vec3 pMonoMix; uniform float pGrain;
+uniform float pGain; uniform float pFall; uniform float pGlow;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -81,7 +82,25 @@ vec3 userTone(vec3 c) {
   return clamp(mix(vec3(dot(c, LUMA)), c, 1.0 + saturation), 0.0, 1.0);
 }
 
+// Cahaya flash: yang sudah terang menyala, yang gelap tetap gelap, dan putih melandai tanpa putus.
+vec3 flash(vec3 c) {
+  vec3 l = toLinear(c);
+  float g = exp2(pGain * mix(0.25, 1.0, smoothstep(0.01, 0.16, dot(l, LUMA))));
+  return toGamma(l * g / (1.0 + l * (g - 1.0)));
+}
+// Pendar halus di sekitar bagian terang, seperti lensa kamera saku.
+vec3 glow(vec2 p) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 16; i++) {
+    float a = float(i) * 2.39996;
+    vec3 c = image.eval(p + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 16.0) * size.x * 0.035).rgb;
+    sum += c * smoothstep(0.55, 1.0, dot(c, LUMA));
+  }
+  return sum / 16.0;
+}
+
 vec3 film(vec3 c) {
+  if (pGain > 0.0) { c = clamp(flash(c), 0.0, 1.0); }
   if (pMono > 0.5) { c = vec3(dot(c, pMonoMix)); }
   c = sCurve(c, pContrast);
   vec3 inv = 1.0 - c;
@@ -116,9 +135,11 @@ vec3 film(vec3 c) {
 
 half4 main(vec2 p) {
   vec3 c = userTone(image.eval(p).rgb);
+  if (pGlow > 0.0) { c = 1.0 - (1.0 - c) * (1.0 - glow(p) * pGlow * strength); }
   c = mix(c, film(c), strength);
   c = mix(c, c * 0.84 + 0.11, fade);
   vec2 uv = p / size - 0.5;
+  c *= 1.0 - pFall * strength * smoothstep(0.2, 0.78, length(uv + vec2(0.0, 0.05)));
   c *= 1.0 - vignette * 0.75 * smoothstep(0.15, 0.75, length(uv) * 1.05);
   float y = dot(c, LUMA);
   // Butiran diukur terhadap lebar foto 1080 px, jadi sama di pratinjau dan hasil akhir.
@@ -130,7 +151,7 @@ half4 main(vec2 p) {
 
 export const effect = Skia.RuntimeEffect.Make(source)!;
 
-/** clean mematikan grain (dipakai untuk video). Nilai shader dengan nama dan urutan yang sama seperti deklarasi di atas. */
+/** clean mematikan grain, pendar, dan pinggiran flash (dipakai untuk video; pinggiran flash ikut drawOverlay). Nilai shader dengan nama dan urutan yang sama seperti deklarasi di atas. */
 export function uniformMap(e: Edit, w: number, h: number, clean = false) {
   const a = e.adjust;
   const l = presetById(e.preset).look;
@@ -145,6 +166,7 @@ export function uniformMap(e: Edit, w: number, h: number, clean = false) {
     pBlack: l.black, pWhite: l.white, pShadowTint: l.shadowTint, pHighTint: l.highTint,
     bands: [...b.red, ...b.yellow, ...b.green, ...b.cyan, ...b.blue, ...b.magenta],
     pMono: l.mono, pMonoMix: l.monoMix, pGrain: clean ? 0 : l.grain,
+    pGain: l.gain, pFall: clean ? 0 : l.fall, pGlow: clean ? 0 : l.glow,
   };
 }
 const uniforms = (e: Edit, w: number, h: number, clean: boolean): number[] => Object.values(uniformMap(e, w, h, clean)).flat();
@@ -329,16 +351,20 @@ export function colorTable(e: Edit): Uint8Array {
 }
 
 const shade = Skia.RuntimeEffect.Make(`
-uniform vec2 size; uniform float amount;
+uniform vec2 size; uniform float amount; uniform float fall;
 half4 main(vec2 p) {
-  return half4(0.0, 0.0, 0.0, amount * 0.75 * smoothstep(0.15, 0.75, length(p / size - 0.5) * 1.05));
+  vec2 uv = p / size - 0.5;
+  float light = 1.0 - amount * 0.75 * smoothstep(0.15, 0.75, length(uv) * 1.05);
+  light *= 1.0 - fall * smoothstep(0.2, 0.78, length(uv + vec2(0.0, 0.05)));
+  return half4(0.0, 0.0, 0.0, 1.0 - light);
 }`)!;
 
-/** Vignette dan teks di atas latar transparan, dipakai pratinjau dan ekspor video. */
+/** Vignette, pinggiran flash, dan teks di atas latar transparan, dipakai pratinjau dan ekspor video. */
 export function drawOverlay(canvas: SkCanvas, e: Edit, w: number, h: number) {
-  if (e.adjust.vignette > 0) {
+  const fall = (presetById(e.preset).look.fall * e.strength) / 100;
+  if (e.adjust.vignette > 0 || fall > 0) {
     const paint = Skia.Paint();
-    paint.setShader(shade.makeShader([w, h, e.adjust.vignette / 100]));
+    paint.setShader(shade.makeShader([w, h, e.adjust.vignette / 100, fall]));
     canvas.drawRect(Skia.XYWHRect(0, 0, w, h), paint);
   }
   drawText(canvas, e, w, h);

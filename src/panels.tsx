@@ -5,7 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { ADJUSTMENTS, ASPECTS, FRAME_COLORS, FRAMES, TEXT_STYLES, newCaption, newEdit, newFrame, type AdjustId, type Edit, type Frame } from './edit';
 import { PresetStrip, useThumbs } from './PresetStrip';
 import { presetById } from './presets';
-import { C, F } from './theme';
+import { C, F, R } from './theme';
 import { Button, Chip, Icon, Note, type IconName } from './ui';
 
 type Change = (fn: (e: Edit) => Edit) => void;
@@ -144,8 +144,7 @@ export function Tabs<T extends string>({ items, value, onChange }: { items: TabI
         const on = value === id;
         return (
           <Pressable key={id} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => onChange(id)} style={p.tab}>
-            <View style={[p.tabMark, on && { backgroundColor: C.green }]} />
-            <Icon name={icon} size={20} color={on ? C.green : C.dim} />
+            <View style={[p.tabPill, on && { backgroundColor: C.mint }]}><Icon name={icon} size={20} color={on ? C.green : C.dim} /></View>
             <Text style={[p.tabText, on && p.tabActive]}>{name}</Text>
           </Pressable>
         );
@@ -170,21 +169,21 @@ export const Slide = ({ label, min, max, value, onChange, disabled }: {
 );
 
 const p = StyleSheet.create({
-  chips: { gap: 4, paddingHorizontal: 12, alignItems: 'center', height: 64 },
+  chips: { gap: 4, paddingHorizontal: 12, alignItems: 'center', height: 72, paddingTop: 8 },
   body: { paddingHorizontal: 16, paddingTop: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   value: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  input: { fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.card, height: 64, padding: 10, borderRadius: 4, textAlignVertical: 'top' },
-  frames: { gap: 10, paddingHorizontal: 16, paddingTop: 14 },
+  input: { fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.card, height: 64, padding: 12, borderRadius: R.m, textAlignVertical: 'top' },
+  frames: { gap: 10, paddingHorizontal: 16, paddingTop: 18 },
   frame: { width: 80, gap: 5 },
-  frameShot: { height: 96, padding: 5, backgroundColor: C.card, borderRadius: 6, borderWidth: 2, borderColor: 'transparent' },
+  frameShot: { height: 96, padding: 7, backgroundColor: C.card, borderRadius: 16, borderWidth: 2.5, borderColor: 'transparent' },
   frameName: { fontFamily: F.bold, fontSize: 13, color: C.ink, textAlign: 'center' },
   swatches: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 2 },
   swatch: { width: 36, height: 36, borderRadius: 18, padding: 3, borderWidth: 2, borderColor: 'transparent' },
   swatchFill: { flex: 1, borderRadius: 14, borderWidth: 1, borderColor: C.line },
-  tabs: { flexDirection: 'row', backgroundColor: C.paper, borderTopWidth: 1, borderTopColor: C.card },
-  tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  tabMark: { position: 'absolute', top: -1, width: 32, height: 3 },
+  tabs: { flexDirection: 'row', backgroundColor: C.paper, paddingBottom: 6 },
+  tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabPill: { width: 52, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   tabText: { fontFamily: F.text, fontSize: 13, color: C.dim },
   tabActive: { fontFamily: F.bold, color: C.green },
 });

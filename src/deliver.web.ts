@@ -7,7 +7,7 @@ export const canShare = false;
 
 /** Unduh hasil. Di halaman claude.ai unduhan harus lewat izin platform. */
 export async function download(url: string, extension = 'jpg'): Promise<string> {
-  const filename = `selaras-${Date.now()}.${extension}`;
+  const filename = `kenka-${Date.now()}.${extension}`;
   const data = url.startsWith('data:')
     ? new Blob([Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })
     : await blobAt(url);

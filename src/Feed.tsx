@@ -1,18 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { BackHandler, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, ScrollView, usePanGesture } from 'react-native-gesture-handler';
 import { FRAMES, newFrame, type Frame, type Photo } from './edit';
 import { PRESETS, presetById } from './presets';
 import { PresetStrip } from './PresetStrip';
 import * as storage from './storage';
-import { C, F } from './theme';
-import { Button, Chip, Confirm, Icon, IconButton, Note, type IconName } from './ui';
+import { C, F, R } from './theme';
+import { Button, Chip, Confirm, Icon, IconButton, Note } from './ui';
 
 const GAP = 2;
 
-export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen, onMove, onPresetAll, onFrameAll, onDelete, onUndo, onSchedule }: {
-  photos: Photo[]; busy: string; message: string; canUndo: boolean;
-  onAdd: () => void; onSamples: () => void; onOpen: (id: string) => void;
+export function Feed({ photos, busy, canUndo, nav, onOpen, onMove, onPresetAll, onFrameAll, onDelete, onUndo, onSchedule }: {
+  photos: Photo[]; busy: string; canUndo: boolean; nav: ReactNode; // nav: bilah bawah, diganti saat memilih
+  onOpen: (id: string) => void;
   onMove: (from: number, to: number) => void; onPresetAll: (preset: string) => void; onFrameAll: (frame?: Frame) => void; onDelete: (ids: string[]) => void;
   onUndo: () => void; onSchedule?: () => void;
 }) {
@@ -66,12 +66,17 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
   return (
     <View style={{ flex: 1, backgroundColor: C.card }}>
       <View style={s.head}>
-        <View style={{ flex: 1 }}>
+        <View style={s.headRow}>
           <Text style={s.title} accessibilityRole="header">{picked ? `${picked.length} dipilih` : 'Feed'}</Text>
-          <Text style={s.count}>{picked ? 'Ketuk foto yang ingin dihapus' : count || 'Belum ada foto'}</Text>
+          <Text style={s.count}>{picked ? 'Ketuk yang ingin dihapus' : count || 'Belum ada foto'}</Text>
         </View>
-        {picked ? <Button title="Batal" color="#fff" onPress={() => setPicked(null)} />
-          : photos.length > 0 && <Button title="Pilih" icon="check-square" color="#fff" disabled={!!busy} onPress={() => { setMatching(null); setPicked([]); }} />}
+        {photos.length > 0 && !picked && (
+          <View style={s.tools}>
+            <Button title="Samakan" icon="droplet" kind={matching ? 'soft' : 'outline'} disabled={!!busy} onPress={() => setMatching(matching ? null : 'warna')} />
+            {onSchedule && <Button title="Jadwal" icon="calendar" kind="outline" disabled={!!busy} onPress={onSchedule} />}
+            <Button title="Pilih" icon="check-square" kind="outline" disabled={!!busy} onPress={() => { setMatching(null); setPicked([]); }} />
+          </View>
+        )}
       </View>
       {/* Satu ruas per foto, memakai warna kotak presetnya, jadi terlihat apakah feed sudah senada. */}
       <View style={s.band}>
@@ -82,18 +87,14 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
 
       {photos.length === 0 ? (
         <View style={s.empty}>
-          <View style={s.blank}>{[0, 1].map((r) => (
-            <View key={r} style={s.blankRow}>{[0, 1, 2].map((i) => <View key={i} style={s.blankTile} />)}</View>
-          ))}</View>
-          <Text style={s.lead}>Pilih foto atau video, lalu beri warna film.</Text>
-          <Note>Semuanya langsung memakai Classic Negative. Setelah itu Anda bisa mengganti preset, bingkai, dan urutannya.</Note>
-          <Button title="Coba dengan foto contoh" kind="outline" disabled={!!busy} onPress={onSamples} />
+          <Text style={s.lead}>Feed Anda masih kosong</Text>
+          <Note>Tekan tombol tambah di bawah untuk memilih foto atau video. Semuanya langsung memakai Classic Negative dan bisa diganti.</Note>
         </View>
       ) : (
         <>
-          <ScrollView onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+          <ScrollView style={s.scroll} contentContainerStyle={s.sheet} showsVerticalScrollIndicator={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             <GestureDetector gesture={pan}>
-              <View style={{ height: Math.max(0, Math.ceil(photos.length / 3) * (tileH + GAP)) }}>
+              <View style={{ borderRadius: 22, overflow: 'hidden', height: Math.max(0, Math.ceil(photos.length / 3) * (tileH + GAP) - GAP) }}>
                 {width > 0 && photos.map((p, i) => (
                   <Pressable
                     key={p.id} onPress={() => (picked ? toggle(p.id) : onOpen(p.id))} accessibilityRole={picked ? 'checkbox' : 'button'}
@@ -149,26 +150,13 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
           )}
         </View>
       )}
-      <View>
-      {(busy || message) !== '' && (
-        <View style={s.status} accessibilityLiveRegion="polite">
-          {busy ? <ActivityIndicator color="#fff" /> : null}
-          <Text style={s.statusText}>{busy || message}</Text>
+      {picked ? (
+        <View style={s.bar}>
+          <Button title="Batal" onPress={() => setPicked(null)} />
+          <Button title={all ? 'Kosongkan' : 'Pilih semua'} kind="outline" onPress={() => setPicked(all ? [] : photos.map((p) => p.id))} />
+          <Button title="Hapus" kind="dangerSolid" icon="trash-2" disabled={!picked.length} onPress={() => setAsking(true)} />
         </View>
-      )}
-        {picked ? (
-          <View style={s.bar}>
-            <Button title={all ? 'Batal pilih semua' : 'Pilih semua'} onPress={() => setPicked(all ? [] : photos.map((p) => p.id))} />
-            <Button title="Hapus" kind="dangerSolid" icon="trash-2" disabled={!picked.length} onPress={() => setAsking(true)} />
-          </View>
-        ) : (
-          <View style={s.bar}>
-            <Tool icon="droplet" title="Samakan" disabled={!!busy || !photos.length} on={!!matching} onPress={() => setMatching(matching ? null : 'warna')} />
-            <Button title="Tambah" kind="solid" icon="plus" disabled={!!busy} onPress={onAdd} />
-            {onSchedule ? <Tool icon="calendar" title="Jadwal" disabled={!!busy} onPress={onSchedule} /> : <View style={s.tool} />}
-          </View>
-        )}
-      </View>
+      ) : nav}
       <Confirm
         open={asking} title={`Hapus ${picked?.length ?? 0} item dari feed?`} note="Foto dan video asli di galeri HP tidak ikut terhapus."
         action="Hapus" onCancel={() => setAsking(false)}
@@ -178,35 +166,24 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
   );
 }
 
-const Tool = ({ icon, title, onPress, disabled, on }: { icon: IconName; title: string; onPress: () => void; disabled?: boolean; on?: boolean }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => [s.tool, (pressed || disabled) && { opacity: 0.45 }]}>
-    <Icon name={icon} size={21} color={on ? C.green : C.ink} />
-    <Text style={[s.toolText, on && { color: C.green }]}>{title}</Text>
-  </Pressable>
-);
-
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-end', paddingLeft: 16, paddingRight: 6, paddingTop: 10, paddingBottom: 14, backgroundColor: C.green },
-  title: { fontFamily: F.title, fontSize: 40, lineHeight: 44, letterSpacing: -1, color: '#fff' },
-  count: { fontFamily: F.text, fontSize: 15, color: C.leaf },
-  band: { flexDirection: 'row', height: 10, backgroundColor: C.green },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 8, minHeight: 66, backgroundColor: C.paper },
-  tool: { width: 88, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  toolText: { fontFamily: F.text, fontSize: 13, color: C.ink },
-  match: { backgroundColor: C.paper, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: C.card },
-  matchHead: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingTop: 8 },
+  head: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 12 },
+  headRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4 },
+  title: { fontFamily: F.title, fontSize: 36, color: C.ink },
+  count: { fontFamily: F.text, fontSize: 15, color: C.dim },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  band: { flexDirection: 'row', height: 10, marginHorizontal: 16, borderRadius: 5, overflow: 'hidden' },
+  scroll: { flex: 1, marginHorizontal: 12, marginTop: 10, borderRadius: 22 },
+  sheet: { paddingBottom: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 12, marginTop: 8, marginBottom: 10, paddingHorizontal: 14, height: 76, borderRadius: 38, backgroundColor: C.paper },
+  match: { backgroundColor: C.paper, paddingBottom: 14, marginHorizontal: 12, marginTop: 8, borderRadius: R.l, overflow: 'hidden' },
+  matchHead: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingTop: 10 },
   frames: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   mark: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, paddingLeft: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(20,32,27,0.7)' },
   pick: { ...StyleSheet.absoluteFill, padding: 6, borderWidth: 4, borderColor: 'transparent' },
   picked: { borderColor: C.green, backgroundColor: 'rgba(0,105,63,0.22)' },
   tick: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#fff', backgroundColor: 'rgba(20,32,27,0.35)', alignItems: 'center', justifyContent: 'center' },
-  lifted: { position: 'absolute', pointerEvents: 'none', borderWidth: 3, borderColor: '#fff' },
-  empty: { flex: 1, padding: 16, gap: 12, alignItems: 'flex-start' },
-  lead: { fontFamily: F.title, fontSize: 24, lineHeight: 28, letterSpacing: -0.4, color: C.ink, marginTop: 8 },
-  blank: { gap: GAP, width: '100%' },
-  blankRow: { flexDirection: 'row', gap: GAP },
-  blankTile: { flex: 1, aspectRatio: 3 / 4, backgroundColor: '#C6CBC9' },
-  status: { position: 'absolute', left: 12, right: 12, bottom: '100%', marginBottom: 10, padding: 14, gap: 10, flexDirection: 'row', backgroundColor: C.ink, borderRadius: 4 },
-  statusText: { flex: 1, fontFamily: F.text, fontSize: 15, color: '#fff' },
+  lifted: { position: 'absolute', pointerEvents: 'none', borderWidth: 3, borderColor: '#fff', borderRadius: 14 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 40 },
+  lead: { fontFamily: F.title, fontSize: 22, color: C.ink },
 });

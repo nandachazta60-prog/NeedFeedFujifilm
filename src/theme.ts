@@ -1,16 +1,20 @@
-// Kotak film Fuji: hijau di luar, dan abu-abu netral di sekitar foto agar mata tidak salah menilai warna.
+// Abu-abu terang netral di sekitar foto agar mata tidak salah menilai warna. Hijau, jingga, dan kuning dari logo.
 export const C = {
-  card: '#DADDDC',
-  paper: '#F7F9F8',
-  ink: '#14201B',
-  dim: '#515C57',
-  line: '#B9C0BD',
+  card: '#ECEFEE',
+  paper: '#FFFFFF',
+  ink: '#17231D',
+  dim: '#55615B',
+  line: '#D2D8D5',
   green: '#00693F',
-  leaf: '#BFE3CF', // teks kedua di atas hijau
+  mint: '#DCEFE4', // latar pilihan aktif
+  leaf: '#C4E6D3', // teks kedua di atas hijau
+  petal: '#FF6B45',
+  sun: '#FFC542',
   red: '#B3261E',
 };
-export const F = { text: 'Archivo_500Medium', bold: 'Archivo_700Bold', title: 'Archivo_800ExtraBold' };
-export const PANEL = 256; // tinggi panel alat di editor
+export const F = { text: 'Gabarito_500Medium', bold: 'Gabarito_700Bold', title: 'Gabarito_800ExtraBold' };
+export const R = { s: 12, m: 18, l: 28, full: 999 };
+export const PANEL = 280; // tinggi panel alat di editor
 
 /** Tinta gelap atau putih, mana yang lebih terbaca di atas warna itu. */
 export function inkOn(hex: string) {

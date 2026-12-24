@@ -3,7 +3,7 @@ import { Asset, requestPermissionsAsync } from 'expo-media-library';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 
 function temp(base64: string) {
-  const f = new File(Paths.cache, `selaras-${Date.now()}.jpg`);
+  const f = new File(Paths.cache, `kenka-${Date.now()}.jpg`);
   f.create();
   f.writeSync(base64, { encoding: 'base64' });
   return f;

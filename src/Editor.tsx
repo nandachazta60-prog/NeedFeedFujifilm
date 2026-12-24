@@ -7,7 +7,7 @@ import { clamp, newEdit, ratioOf, type Edit, type Photo } from './edit';
 import { AdjustPanel, CropPanel, FramePanel, PresetPanel, Tabs, TextPanel, type TabItem } from './panels';
 import { cover, decode, drawEdit, frameBox, renderJpeg, shrink, sizeOf } from './render';
 import * as storage from './storage';
-import { C, F, PANEL } from './theme';
+import { C, F, PANEL, R } from './theme';
 import { Button, Confirm, IconButton, Note } from './ui';
 
 type Tab = 'preset' | 'atur' | 'bingkai' | 'teks' | 'potong';
@@ -140,5 +140,5 @@ const s = StyleSheet.create({
   stage: { flex: 1, marginHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   message: { fontFamily: F.text, fontSize: 14, color: C.dim, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 16 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  panel: { height: PANEL, backgroundColor: C.paper },
+  panel: { height: PANEL, paddingTop: 4, backgroundColor: C.paper, borderTopLeftRadius: R.l, borderTopRightRadius: R.l, overflow: 'hidden' },
 });

@@ -14,13 +14,16 @@ export type Look = {
   mono: number; // 1 = hitam putih
   monoMix: [number, number, number]; // bobot R, G, B
   grain: number;
+  gain: number; // flash: naiknya terang, dalam stop
+  fall: number; // flash: gelapnya pinggir, 0..1
+  glow: number; // pendar di bagian terang, hanya foto
 };
 
 export type Preset = {
   id: string;
   name: string;
   note: string;
-  group: 'semua' | 'fuji' | 'klasik' | 'mono';
+  group: 'semua' | 'fuji' | 'ricoh' | 'flash' | 'klasik' | 'mono';
   label: [string, string]; // warna label kotak film
   look: Look;
 };
@@ -32,10 +35,11 @@ const base: Look = {
   shadowTint: [0, 0, 0], highTint: [0, 0, 0],
   bands: { red: flat, yellow: flat, green: flat, cyan: flat, blue: flat, magenta: flat },
   mono: 0, monoMix: [0.3, 0.59, 0.11], grain: 0,
+  gain: 0, fall: 0, glow: 0,
 };
 const look = (l: Partial<Look>): Look => ({ ...base, ...l });
 
-// Racikan sendiri yang meniru karakter tiap film, bukan profil resmi Fujifilm atau Kodak.
+// Racikan sendiri yang meniru karakter tiap film, bukan profil resmi pembuatnya.
 export const PRESETS: Preset[] = [
   {
     id: 'original', group: 'semua', name: 'Asli', note: 'Tanpa preset',
@@ -186,6 +190,96 @@ export const PRESETS: Preset[] = [
     }),
   },
   {
+    id: 'gr-positive', group: 'ricoh', name: 'GR Positive Film', note: 'Jenuh dan kontras, biru pekat',
+    label: ['#1E2A44', '#E8452C'],
+    look: look({ contrast: 0.42, toe: 0.3, shoulder: 0.12, sat: 1.04, shadowTint: [-0.008, 0, 0.012], highTint: [0.012, 0.004, -0.012], bands: { red: [-2, 1.14, -0.025], yellow: [-5, 1.04, 0], green: [6, 0.86, -0.045], cyan: [4, 1.0, -0.045], blue: [-4, 1.08, -0.05], magenta: [0, 1, -0.01] } }),
+  },
+  {
+    id: 'gr-negative', group: 'ricoh', name: 'GR Negative Film', note: 'Lembut, sedikit magenta dan pudar',
+    label: ['#C9788A', '#5F8F86'],
+    look: look({ contrast: 0.06, toe: -0.12, shoulder: 0.34, sat: 0.84, black: [0.045, 0.036, 0.042], white: [0.985, 0.972, 0.955], shadowTint: [0.006, -0.006, 0.01], highTint: [0.018, 0.004, -0.008], bands: { red: [-2, 1.0, 0.01], yellow: [-6, 0.9, 0.01], green: [14, 0.74, 0], cyan: [-6, 0.84, 0], blue: [-8, 0.86, 0], magenta: [0, 1.02, 0.01] }, grain: 0.08 }),
+  },
+  {
+    id: 'gr-retro', group: 'ricoh', name: 'GR Retro', note: 'Kuning tua, seperti cetakan lama',
+    label: ['#B98A3E', '#5A4030'],
+    look: look({ contrast: 0.02, toe: -0.08, shoulder: 0.36, sat: 0.7, black: [0.07, 0.052, 0.04], white: [0.98, 0.945, 0.855], shadowTint: [0.012, 0.002, -0.006], highTint: [0.02, 0.008, -0.03], grain: 0.1 }),
+  },
+  {
+    id: 'gr-cinema-yellow', group: 'ricoh', name: 'GR Cinema Yellow', note: 'Film malam bernuansa kuning',
+    label: ['#D9A521', '#23312E'],
+    look: look({ contrast: 0.2, toe: 0.12, shoulder: 0.32, sat: 0.8, black: [0.02, 0.028, 0.022], white: [0.99, 0.965, 0.875], shadowTint: [-0.008, 0.006, -0.002], highTint: [0.04, 0.02, -0.05], bands: { red: [6, 1.02, 0], yellow: [-4, 1.08, 0], green: [-14, 0.8, -0.02], cyan: [-10, 0.8, -0.02], blue: [-12, 0.78, -0.02], magenta: [10, 0.85, 0] } }),
+  },
+  {
+    id: 'gr-cinema-green', group: 'ricoh', name: 'GR Cinema Green', note: 'Film malam bernuansa hijau',
+    label: ['#3E7F63', '#13231E'],
+    look: look({ contrast: 0.24, toe: 0.16, shoulder: 0.3, sat: 0.76, black: [0.012, 0.032, 0.026], white: [0.955, 0.99, 0.945], shadowTint: [-0.022, 0.014, 0.004], highTint: [-0.012, 0.018, -0.014], bands: { red: [6, 0.98, 0], yellow: [8, 0.9, 0], green: [8, 0.95, -0.015], cyan: [-8, 0.92, -0.02], blue: [-16, 0.8, -0.02], magenta: [8, 0.8, 0] } }),
+  },
+  {
+    id: 'gr-cross', group: 'ricoh', name: 'GR Cross Process', note: 'Warna meleset, hijau dan kuning keras',
+    label: ['#A5C435', '#3A2B6B'],
+    look: look({ contrast: 0.46, toe: 0.05, shoulder: 0.1, sat: 1.05, black: [0.0, 0.02, 0.07], white: [0.99, 1, 0.86], shadowTint: [-0.03, 0.006, 0.04], highTint: [0.02, 0.03, -0.06], bands: { red: [-6, 1.1, 0], yellow: [8, 1.1, 0], green: [-8, 1.08, 0], cyan: [-12, 1, -0.02], blue: [-10, 1.02, -0.03], magenta: [-8, 1.05, 0] } }),
+  },
+  {
+    id: 'gr-bleach', group: 'ricoh', name: 'GR Bleach Bypass', note: 'Perak, keras, hampir tanpa warna',
+    label: ['#6D7577', '#E5E9E8'],
+    look: look({ contrast: 0.58, toe: 0.2, shoulder: 0.1, sat: 0.34, white: [0.985, 0.992, 0.988], shadowTint: [-0.004, 0.002, 0.006], grain: 0.12 }),
+  },
+  {
+    id: 'gr-hibw', group: 'ricoh', name: 'GR Hi-Contrast B&W', note: 'Hitam putih jalanan, pekat dan kasar',
+    label: ['#0F1110', '#F4F6F5'],
+    look: look({ contrast: 0.86, toe: 0.42, shoulder: 0, mono: 1, monoMix: [0.4, 0.5, 0.1], grain: 0.42 }),
+  },
+  {
+    id: 'gr-softmono', group: 'ricoh', name: 'GR Soft Monotone', note: 'Hitam putih lembut, abu-abu panjang',
+    label: ['#7C8481', '#D5DAD8'],
+    look: look({ contrast: -0.08, toe: -0.12, shoulder: 0.3, mono: 1, black: [0.035, 0.037, 0.038], white: [0.975, 0.975, 0.965], grain: 0.08 }),
+  },
+  {
+    id: 'ricoh-flash', group: 'flash', name: 'Ricoh GR Flash', note: 'Subjek menyala, latar jatuh gelap',
+    label: ['#17181A', '#E8452C'],
+    look: look({ gain: 1.35, fall: 0.62, contrast: 0.5, toe: 0.42, shoulder: 0.06, sat: 0.98, shadowTint: [-0.008, 0, 0.012], highTint: [0.0, 0.002, 0.004], bands: { red: [-2, 1.12, -0.02], yellow: [-4, 1, 0], green: [6, 0.84, -0.04], cyan: [4, 0.95, -0.04], blue: [-4, 1.02, -0.045], magenta: [0, 1, 0] }, grain: 0.12 }),
+  },
+  {
+    id: 'fuji-flash', group: 'flash', name: 'Fuji Flash', note: 'Flash kamera film, hijau di bayangan',
+    label: ['#0B8A4B', '#F3F6EF'],
+    look: look({ gain: 1.2, fall: 0.5, contrast: 0.34, toe: 0.16, shoulder: 0.2, sat: 0.96, black: [0.02, 0.04, 0.032], white: [0.995, 0.992, 0.96], shadowTint: [-0.022, 0.018, 0.004], highTint: [0.012, 0.006, -0.012], bands: { red: [3, 1.16, 0], yellow: [3, 0.92, 0], green: [12, 0.86, -0.02], cyan: [-6, 0.86, -0.02], blue: [-12, 0.86, -0.02], magenta: [6, 0.95, 0] }, grain: 0.16 }),
+  },
+  {
+    id: 'canon-gx-flash', group: 'flash', name: 'Canon G7 X Flash', note: 'Kulit cerah merona, pendar lembut',
+    label: ['#C8202F', '#F7C9BF'],
+    look: look({ gain: 1.5, fall: 0.34, glow: 0.42, contrast: 0.2, toe: 0.1, shoulder: 0.22, sat: 1.06, white: [1, 0.992, 0.982], highTint: [0.02, 0.004, 0.0], bands: { red: [1, 1.06, 0.025], yellow: [-6, 0.95, 0.02], green: [4, 0.95, 0], cyan: [0, 1.02, 0], blue: [2, 1.08, -0.01], magenta: [-2, 1.08, 0.015] } }),
+  },
+  {
+    id: 'digicam-flash', group: 'flash', name: 'Digicam 2000', note: 'CCD kamera saku, sejuk dan tajam',
+    label: ['#8FA3B5', '#2F6FD0'],
+    look: look({ gain: 1.35, fall: 0.46, glow: 0.3, contrast: 0.36, toe: 0.2, shoulder: 0, sat: 1.0, white: [0.985, 0.995, 1], shadowTint: [-0.006, -0.002, 0.02], highTint: [-0.014, 0.002, 0.016], bands: { red: [-4, 1.08, 0], yellow: [-2, 1, 0], green: [-4, 1.02, 0], cyan: [4, 1.1, 0], blue: [6, 1.16, -0.015], magenta: [-6, 1.08, 0] }, grain: 0.12 }),
+  },
+  {
+    id: 'contax-flash', group: 'flash', name: 'Contax T2 Flash', note: 'Hangat, bersih, bayangan dalam',
+    label: ['#B9A06A', '#2A2622'],
+    look: look({ gain: 1.1, fall: 0.5, glow: 0.12, contrast: 0.36, toe: 0.24, shoulder: 0.24, sat: 0.98, white: [1, 0.988, 0.955], highTint: [0.022, 0.01, -0.02], bands: { red: [3, 1.08, 0], yellow: [-5, 1.04, 0.005], green: [-6, 0.82, -0.02], cyan: [-4, 0.88, -0.02], blue: [-8, 0.9, -0.03], magenta: [4, 0.95, 0] }, grain: 0.09 }),
+  },
+  {
+    id: 'kodak-flash', group: 'flash', name: 'Kodak Sekali Pakai', note: 'Kamera pesta, kuning dan berbutir',
+    label: ['#F2B705', '#1D3F8F'],
+    look: look({ gain: 1.3, fall: 0.6, contrast: 0.26, toe: 0.02, shoulder: 0.2, sat: 1.04, black: [0.04, 0.034, 0.03], white: [1, 0.98, 0.915], shadowTint: [0.006, 0.006, -0.004], highTint: [0.032, 0.016, -0.036], bands: { red: [4, 1.12, 0], yellow: [-4, 1.12, 0], green: [-6, 0.92, 0], cyan: [-8, 0.9, 0], blue: [-8, 0.96, -0.01], magenta: [6, 1, 0] }, grain: 0.3 }),
+  },
+  {
+    id: 'olympus-flash', group: 'flash', name: 'Olympus mju Flash', note: 'Kontras lembut, biru kehijauan',
+    label: ['#2C6C8C', '#D9DED9'],
+    look: look({ gain: 1.1, fall: 0.54, contrast: 0.28, toe: 0.14, shoulder: 0.24, sat: 0.88, black: [0.018, 0.03, 0.036], white: [0.99, 0.99, 0.965], shadowTint: [-0.018, 0.006, 0.016], highTint: [0.01, 0.004, -0.008], bands: { red: [3, 1.05, 0], yellow: [0, 0.94, 0], green: [10, 0.84, -0.01], cyan: [-4, 0.95, -0.01], blue: [-10, 0.92, -0.01], magenta: [4, 0.92, 0] }, grain: 0.18 }),
+  },
+  {
+    id: 'polaroid-flash', group: 'flash', name: 'Polaroid Flash', note: 'Pudar, krem, pinggiran redup',
+    label: ['#EFE3CC', '#6FA3B5'],
+    look: look({ gain: 1.15, fall: 0.42, glow: 0.24, contrast: 0.0, toe: -0.2, shoulder: 0.34, sat: 0.8, black: [0.075, 0.072, 0.09], white: [0.99, 0.965, 0.895], shadowTint: [-0.004, 0.006, 0.014], highTint: [0.022, 0.01, -0.024], bands: { red: [5, 1.0, 0.01], yellow: [-4, 0.95, 0.01], green: [10, 0.8, 0.01], cyan: [-6, 0.95, 0.01], blue: [-14, 0.9, 0.01], magenta: [8, 0.92, 0.01] }, grain: 0.1 }),
+  },
+  {
+    id: 'mono-flash', group: 'flash', name: 'Flash Hitam Putih', note: 'Kontras keras gaya foto jalanan',
+    label: ['#0F1110', '#FFFFFF'],
+    look: look({ gain: 1.35, fall: 0.66, contrast: 0.68, toe: 0.36, shoulder: 0.02, mono: 1, monoMix: [0.42, 0.48, 0.1], grain: 0.34 }),
+  },
+  {
     id: 'superia-400', group: 'klasik', name: 'Fuji Superia 400', note: 'Foto harian, hijau dan merah ceria',
     label: ['#0B8A4B', '#E4352B'],
     look: look({
@@ -257,7 +351,8 @@ export const PRESETS: Preset[] = [
 ];
 
 export const GROUPS = [
-  { id: 'semua', name: 'Semua' }, { id: 'fuji', name: 'Fujifilm' }, { id: 'klasik', name: 'Film klasik' }, { id: 'mono', name: 'Hitam putih' },
+  { id: 'semua', name: 'Semua' }, { id: 'fuji', name: 'Fujifilm' }, { id: 'ricoh', name: 'Ricoh GR' }, { id: 'flash', name: 'Flash' },
+  { id: 'klasik', name: 'Film klasik' }, { id: 'mono', name: 'Hitam putih' },
 ] as const;
 export type GroupId = (typeof GROUPS)[number]['id'];
 

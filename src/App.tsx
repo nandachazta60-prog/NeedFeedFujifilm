@@ -1,6 +1,7 @@
-import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
-import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
+import { Gabarito_500Medium } from '@expo-google-fonts/gabarito/500Medium';
+import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
+import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
 import Feather from '@expo/vector-icons/Feather';
 import { Skia } from '@shopify/react-native-skia';
 import { Asset } from 'expo-asset';
@@ -9,18 +10,22 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { BackHandler, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { newEdit, type Clip, type Edit, type Frame, type Photo } from './edit';
 import { Editor } from './Editor';
 import { Feed } from './Feed';
+import { Home } from './Home';
+import { NavBar, type Page } from './NavBar';
 import { ReelEditor } from './ReelEditor';
 import { decode, renderJpeg, setTypeface } from './render';
 import { Schedule } from './Schedule';
 import { canSchedule } from './server';
+import { Soon } from './Soon';
 import * as storage from './storage';
 import { C } from './theme';
+import { Toast } from './ui';
 import * as video from './video';
 
 const SAMPLES = [
@@ -85,7 +90,7 @@ async function bundled(module: number) {
   return { uri: a.localUri ?? a.uri, width: a.width ?? 0, height: a.height ?? 0 };
 }
 
-/** Huruf untuk teks di foto dan video. */
+/** Huruf untuk teks di foto dan video. Tetap Archivo supaya foto lama tidak berubah. */
 async function loadTypeface() {
   const { uri } = await bundled(Archivo_700Bold);
   const face = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(uri));
@@ -94,10 +99,11 @@ async function loadTypeface() {
 }
 
 export default function App() {
-  const [fontsReady, fontError] = useFonts({ Archivo_500Medium, Archivo_700Bold, Archivo_800ExtraBold, ...Feather.font });
+  const [fontsReady, fontError] = useFonts({ Gabarito_500Medium, Gabarito_700Bold, Gabarito_800ExtraBold, ...Feather.font });
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState(false);
+  const [page, setPage] = useState<Page>('beranda');
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<Record<string, Edit> | null>(null);
@@ -129,6 +135,7 @@ export default function App() {
   }, [message]);
 
   const importAll = async (list: Picked[]) => {
+    setPage('feed');
     let failed = 0;
     for (const [i, a] of list.entries()) {
       setBusy(`Memproses ${i + 1} dari ${list.length}`);
@@ -211,11 +218,20 @@ export default function App() {
 
   const open = photos?.find((p) => p.id === openId);
   const home = !open && !scheduling;
+  // Tombol kembali Android: dari halaman lain ke Beranda dulu, baru keluar.
+  useEffect(() => {
+    if (!home || page === 'beranda') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { setPage('beranda'); return true; });
+    return () => sub.remove();
+  }, [home, page]);
+  const openItem = (id: string) => { if (!busy) setOpenId(id); };
+  const onSchedule = canSchedule ? () => setScheduling(true) : undefined;
+  const nav = <NavBar page={page} onPage={setPage} onAdd={add} busy={!!busy} />;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.card }}>
       <SafeAreaProvider>
-        <StatusBar style={home ? 'light' : 'dark'} />
-        <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: home ? C.green : C.card }}>
+        <StatusBar style="dark" />
+        <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: C.card }}>
           {!photos || !(fontsReady || fontError) ? <View /> : open?.video ? (
             <ReelEditor
               key={open.id} photo={{ ...open, video: open.video }}
@@ -233,16 +249,23 @@ export default function App() {
             />
           ) : scheduling ? (
             <Schedule photos={photos} onClose={() => setScheduling(false)} />
-          ) : (
+          ) : page === 'feed' ? (
             <Feed
-              photos={photos} busy={busy} message={message} canUndo={!!undo}
-              onAdd={add} onSamples={samples} onOpen={(id) => { if (!busy) setOpenId(id); }}
+              photos={photos} busy={busy} canUndo={!!undo} nav={nav} onOpen={openItem}
               onMove={(from, to) => { const n = [...latest.current]; n.splice(to, 0, ...n.splice(from, 1)); commit(n); }}
               onPresetAll={presetAll} onFrameAll={frameAll} onDelete={removePhotos} onUndo={() => { const u = undo; setUndo(null); if (u) reEdit(u); }}
-              onSchedule={canSchedule ? () => setScheduling(true) : undefined}
+              onSchedule={onSchedule}
             />
+          ) : (
+            <>
+              <View style={{ flex: 1 }}>
+                {page === 'beranda' ? <Home photos={photos} busy={!!busy} onAdd={add} onSamples={samples} onOpen={openItem} onFeed={() => setPage('feed')} onSchedule={onSchedule} /> : <Soon page={page} />}
+              </View>
+              {nav}
+            </>
           )}
-          <SafeAreaView edges={['bottom']} style={{ backgroundColor: scheduling && !open ? C.card : C.paper }} />
+          {home && photos && <Toast busy={busy} message={message} />}
+          <SafeAreaView edges={['bottom']} style={{ backgroundColor: open ? C.paper : C.card }} />
         </SafeAreaView>
       </SafeAreaProvider>
     </GestureHandlerRootView>

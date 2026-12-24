@@ -4,8 +4,8 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { type Edit } from './edit';
 import { GROUPS, PRESETS, type GroupId } from './presets';
 import { renderJpeg, shrink } from './render';
-import { C, F, inkOn } from './theme';
-import { Icon } from './ui';
+import { C, F, R, inkOn } from './theme';
+import { Icon, Press } from './ui';
 
 let small: { from?: SkImage; image?: SkImage } = {}; // foto terakhir, dikecilkan
 const kept = new Map<string, Record<string, string>>(); // gambar kecil foto terakhir, dipakai lagi saat pindah tab
@@ -31,11 +31,11 @@ export function useThumbs<T>(image: SkImage | undefined, crop: string, items: T[
       timer = setTimeout(step, 8);
     }, 200);
     return () => clearTimeout(timer);
-  }, [image, crop]);
+  }, [image, crop, items.map(id).join()]);
   return thumbs;
 }
 
-const WIDTH = 102;
+const WIDTH = 104;
 const GAP = 8;
 const inGroup = (g: GroupId) => PRESETS.filter((p) => g === 'semua' || p.group === g || p.id === 'original');
 
@@ -46,7 +46,7 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
   const [group, setGroup] = useState<GroupId>('semua');
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const crop = edit ? [edit.rotation, edit.zoom, edit.cx, edit.cy].join() : '';
-  const thumbs = useThumbs(edit && image, crop, PRESETS, (p) => p.id,
+  const thumbs = useThumbs(edit && image, crop, inGroup(group), (p) => p.id,
     (p) => ({ ...edit!, aspect: '1:1', preset: p.id, strength: 100, text: undefined, frame: undefined }));
 
   // Buka dengan preset terpilih sudah terlihat.
@@ -56,7 +56,7 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.groups}>
         {GROUPS.map((g) => (
-          <Pressable key={g.id} accessibilityRole="button" accessibilityState={{ selected: g.id === group }} style={s.group}
+          <Pressable key={g.id} accessibilityRole="button" accessibilityState={{ selected: g.id === group }} style={[s.group, g.id === group && { backgroundColor: C.mint }]}
             onPress={() => { setGroup(g.id); strip.current?.scrollTo({ x: 0, animated: false }); }}>
             <Text style={[s.groupText, g.id === group && s.groupOn]}>{g.name}</Text>
           </Pressable>
@@ -66,9 +66,9 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
         {inGroup(group).map((p) => {
           const active = p.id === selected;
           return (
-            <Pressable
+            <Press
               key={p.id} onPress={() => onSelect(p.id)} style={[s.box, active && s.active]}
-              accessibilityRole="button" accessibilityLabel={`${p.name}. ${p.note}`} accessibilityState={{ selected: active }}
+              accessibilityLabel={`${p.name}. ${p.note}`} accessibilityState={{ selected: active }}
             >
               {image && edit && <View style={s.photo}>{thumbs[p.id] && <Image source={{ uri: thumbs[p.id] }} style={s.photo} />}</View>}
               <View style={{ height: 5, backgroundColor: p.label[1] }} />
@@ -76,7 +76,7 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
                 <Text numberOfLines={2} style={[s.name, { color: inkOn(p.label[0]) }]}>{p.name}</Text>
               </View>
               {active && <View style={s.check}><Icon name="check" size={14} color="#fff" /></View>}
-            </Pressable>
+            </Press>
           );
         })}
       </ScrollView>
@@ -85,15 +85,15 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
 }
 
 const s = StyleSheet.create({
-  groups: { paddingHorizontal: 10, height: 42, alignItems: 'center' },
-  group: { minHeight: 42, paddingHorizontal: 8, justifyContent: 'center' },
+  groups: { paddingHorizontal: 14, height: 54, gap: 2, alignItems: 'center' },
+  group: { minHeight: 38, paddingHorizontal: 13, justifyContent: 'center', borderRadius: R.full },
   groupText: { fontFamily: F.text, fontSize: 15, color: C.dim },
   groupOn: { fontFamily: F.bold, color: C.green },
   row: { alignItems: 'flex-start', gap: GAP, paddingHorizontal: 14 },
-  box: { width: WIDTH, borderRadius: 5, overflow: 'hidden', borderWidth: 2, borderColor: 'transparent' },
+  box: { width: WIDTH, borderRadius: 16, overflow: 'hidden', borderWidth: 2.5, borderColor: 'transparent' },
   active: { borderColor: C.green },
-  photo: { width: WIDTH - 4, height: 76, backgroundColor: C.line },
-  lid: { height: 44, paddingHorizontal: 6, justifyContent: 'center' },
+  photo: { width: WIDTH - 5, height: 76, backgroundColor: C.line },
+  lid: { height: 44, paddingHorizontal: 8, justifyContent: 'center' },
   name: { fontFamily: F.bold, fontSize: 13, lineHeight: 15 },
   check: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.green },
 });

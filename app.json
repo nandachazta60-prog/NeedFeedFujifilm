@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Selaras",
-    "slug": "selaras",
-    "version": "1.2.0",
+    "name": "KenKa",
+    "slug": "kenka",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,19 +12,19 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#D3D6D5",
+        "backgroundColor": "#00693F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.selaras.feed",
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro",
-      "name": "Selaras"
+      "name": "KenKa"
     },
     "plugins": [
       "expo-asset",
@@ -32,7 +32,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Selaras memerlukan akses foto dan video untuk mengedit dan menyusun feed Anda.",
+          "photosPermission": "KenKa memerlukan akses foto dan video untuk mengedit dan menyusun feed Anda.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -40,7 +40,7 @@
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Selaras menyimpan hasil edit ke galeri Anda.",
+          "savePhotosPermission": "KenKa menyimpan hasil edit ke galeri Anda.",
           "granularPermissions": [
             "photo",
             "video"
