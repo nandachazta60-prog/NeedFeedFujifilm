@@ -118,7 +118,7 @@ export function TextPanel({ edit, onChange }: Props) {
     <View style={[p.body, { gap: 4 }]}>
       <TextInput
         value={t.value} onChangeText={(value) => set({ value })} multiline maxLength={160} style={p.input}
-        placeholder="Tulis teks" placeholderTextColor={C.dim} accessibilityLabel="Teks"
+        placeholder="Tulis teks" placeholderTextColor={C.dim} accessibilityLabel="Isi teks"
       />
       <View style={{ flexDirection: 'row' }}>
         {TEXT_STYLES.map((s) => <Chip key={s.id} title={s.name} active={t.style === s.id} onPress={() => set({ style: s.id })} />)}
