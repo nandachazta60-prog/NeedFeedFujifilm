@@ -9,7 +9,7 @@ import { colorTable, cover, cropOf, decode, drawOverlay, overlayPng, renderJpeg,
 import { Stage, VideoResult } from './Stage';
 import * as storage from './storage';
 import { C, F } from './theme';
-import { Timeline } from './Timeline';
+import { Timeline, type Playhead } from './Timeline';
 import { Button, Note } from './ui';
 import { cancelExport, exportVideo, frame } from './video';
 
@@ -25,7 +25,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
   const [clip, setClip] = useState(photo.video);
   const [tab, setTab] = useState<Tab>('durasi');
   const [paused, setPaused] = useState(true);
-  const [time, setTime] = useState(clip.start);
+  const playhead = useRef<Playhead>({ t: clip.start, show: () => {} }).current;
   const [seek, setSeek] = useState({ t: clip.start, n: 0 });
   const [image, setImage] = useState<SkImage>();
   const [progress, setProgress] = useState<number | null>(null);
@@ -53,6 +53,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
     [edit.text, edit.adjust.vignette, w, h],
   );
 
+  const setTime = (t: number) => { playhead.t = t; playhead.show(t); };
   const goTo = (t: number) => { setTime(t); setSeek((s) => ({ t, n: s.n + 1 })); };
   const changeTab = (next: Tab) => {
     setTab(next);
@@ -163,7 +164,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
           <>
             {tab === 'durasi' && (
               <View style={s.body}>
-                <Timeline uri={uri} clip={clip} mode="potong" time={time} onChange={changeClip} />
+                <Timeline uri={uri} clip={clip} mode="potong" playhead={playhead} onChange={changeClip} />
                 <Zoom edit={edit} onChange={setEdit} />
                 <Row>
                   <Button title={clip.muted ? 'Nyalakan suara' : 'Matikan suara'} onPress={() => setClip((c) => ({ ...c, muted: !c.muted }))} />
@@ -176,7 +177,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
             {tab === 'teks' && <TextPanel edit={edit} onChange={setEdit} />}
             {tab === 'cover' && (
               <View style={s.body}>
-                <Timeline uri={uri} clip={clip} mode="cover" time={time} onChange={changeClip} />
+                <Timeline uri={uri} clip={clip} mode="cover" playhead={playhead} onChange={changeClip} />
                 <View style={{ alignItems: 'flex-start', marginTop: 8 }}><Button title="Simpan cover sebagai foto" onPress={saveCover} /></View>
               </View>
             )}

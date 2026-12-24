@@ -11,10 +11,22 @@ const MIN = 1; // detik
 export const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
 type Handle = 'start' | 'end' | 'cover';
+/** Posisi putar di luar state editor, supaya saat video berjalan hanya garisnya yang digambar ulang. */
+export type Playhead = { t: number; show: (t: number) => void };
+
+function Head({ playhead, at }: { playhead: Playhead; at: (t: number) => number }) {
+  const [t, setT] = useState(playhead.t);
+  useEffect(() => {
+    playhead.show = setT;
+    setT(playhead.t);
+    return () => { playhead.show = () => {}; };
+  }, [playhead]);
+  return <View style={[s.head, { left: at(t) }]} />;
+}
 
 /** Strip gambar video. Mode potong menggeser awal dan akhir, mode cover memilih satu bingkai. */
-export function Timeline({ uri, clip, mode, time, onChange }: {
-  uri: string; clip: Clip; mode: 'potong' | 'cover'; time: number;
+export function Timeline({ uri, clip, mode, playhead, onChange }: {
+  uri: string; clip: Clip; mode: 'potong' | 'cover'; playhead: Playhead;
   onChange: (patch: Partial<Clip>, at: number) => void;
 }) {
   const [width, setWidth] = useState(0);
@@ -82,7 +94,9 @@ export function Timeline({ uri, clip, mode, time, onChange }: {
               </View>
             </>
           )}
-          {width > 0 && <View style={[s.head, mode === 'cover' && s.pick, { left: GRIP + x(mode === 'cover' ? clip.cover : clamp(time, 0, clip.duration)) }]} />}
+          {width > 0 && (mode === 'cover'
+            ? <View style={[s.head, s.pick, { left: GRIP + x(clip.cover) }]} />
+            : <Head playhead={playhead} at={(t) => GRIP + x(clamp(t, 0, clip.duration))} />)}
         </View>
       </GestureDetector>
       <View style={s.labels}>

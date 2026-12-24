@@ -1,5 +1,5 @@
 import { requireNativeView } from 'expo';
-import { useEffect, useRef, type ComponentType, type Ref } from 'react';
+import { useEffect, useMemo, useRef, type ComponentType, type Ref } from 'react';
 import { colorTable, cropOf } from './render';
 import type { StageProps } from './stage.types';
 
@@ -19,10 +19,11 @@ export function Stage({ uri, video, edit, width, height, start, end, paused, mut
     const id = requestAnimationFrame(() => { view.current?.lut(colorTable(edit)).catch(quiet); });
     return () => cancelAnimationFrame(id);
   }, [edit.preset, edit.strength, edit.adjust]);
+  const crop = useMemo(() => cropOf(video, edit, width / height), [video.width, video.height, edit.zoom, edit.cx, edit.cy, width, height]);
   return (
     <Preview
       ref={view} style={{ width, height }} source={uri} paused={paused} muted={muted} range={[start, end]}
-      crop={cropOf(video, edit, width / height)} onTime={(e) => onTime(e.nativeEvent.t)}
+      crop={crop} onTime={(e) => onTime(e.nativeEvent.t)}
     />
   );
 }

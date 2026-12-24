@@ -207,7 +207,7 @@ private class Renderer(val context: Context, val handler: Handler, val onTime: (
         val now = p.currentPosition
         if (now >= end || now < start - 300) seek(start) else onTime(now / 1000.0)
       }
-      handler.postDelayed(this, 60)
+      handler.postDelayed(this, 100)
     }
   }
 
