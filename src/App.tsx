@@ -138,11 +138,16 @@ export default function App() {
   };
 
   const add = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, orderedSelection: true, quality: 1,
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    });
-    if (!r.canceled) await importAll(r.assets as Picked[]);
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, orderedSelection: true, quality: 1,
+        preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+      });
+      if (!r.canceled) await importAll(r.assets as Picked[]);
+    } catch (e) {
+      console.warn('Galeri gagal:', e);
+      setMessage('Galeri tidak bisa membuka file itu. Coba pilih file lain.');
+    }
   };
   const samples = async () => {
     try { await importAll(await Promise.all(SAMPLES.map(bundled))); } catch { setMessage('Foto contoh tidak bisa dibuka.'); }

@@ -25,7 +25,8 @@ export async function saveState(json: string) {
   if (!stateFile.exists) stateFile.create();
   stateFile.writeSync(json);
 }
+/** Pemilih galeri memberi salinan sementara, jadi cukup dipindahkan. */
 export async function putFile(name: string, source: { uri: string }) {
-  await new File(source.uri).copy(new File(dir, name));
+  await new File(source.uri).move(new File(dir, name));
 }
 export const fileUri = (name: string) => new File(dir, name).uri;
