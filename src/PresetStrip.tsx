@@ -2,6 +2,7 @@ import { type SkImage } from '@shopify/react-native-skia';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { type Edit } from './edit';
+import { cameraOf } from './cameras';
 import { GROUPS, PRESETS, type GroupId } from './presets';
 import { renderJpeg, shrink } from './render';
 import { C, F, R, inkOn } from './theme';
@@ -37,7 +38,9 @@ export function useThumbs<T>(image: SkImage | undefined, crop: string, items: T[
 
 const WIDTH = 104;
 const GAP = 8;
-const inGroup = (g: GroupId) => PRESETS.filter((p) => g === 'semua' || p.group === g || p.id === 'original');
+/** Flash memuat semua preset berlampu kilat, juga yang ada di kelompok Ricoh. */
+const inGroup = (g: GroupId) => PRESETS.filter((p) => g === 'semua' || p.id === 'original' || p.group === g
+  || (g === 'flash' && p.look.gain > 0) || (g === 'kamera' && cameraOf(p.id)));
 
 /** Deretan kotak film. Bila ada foto, tiap kotak memperlihatkan foto itu sendiri. */
 export function PresetStrip({ image, edit, selected, onSelect }: {
@@ -47,7 +50,7 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
   const strip = useRef<ComponentRef<typeof ScrollView>>(null);
   const crop = edit ? [edit.rotation, edit.zoom, edit.cx, edit.cy].join() : '';
   const thumbs = useThumbs(edit && image, crop, inGroup(group), (p) => p.id,
-    (p) => ({ ...edit!, aspect: '1:1', preset: p.id, strength: 100, text: undefined, frame: undefined }));
+    (p) => ({ ...edit!, aspect: '1:1', preset: p.id, strength: 100, text: undefined, frame: undefined, lens: undefined, stamp: undefined }));
 
   // Buka dengan preset terpilih sudah terlihat.
   const start = useRef(Math.max(0, inGroup('semua').findIndex((p) => p.id === selected) * (WIDTH + GAP) - 60)).current;
@@ -65,6 +68,7 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
       <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x: start, y: 0 }} contentContainerStyle={s.row}>
         {inGroup(group).map((p) => {
           const active = p.id === selected;
+          const camera = group === 'kamera' ? cameraOf(p.id) : undefined;
           return (
             <Press
               key={p.id} onPress={() => onSelect(p.id)} style={[s.box, active && s.active]}
@@ -73,8 +77,9 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
               {image && edit && <View style={s.photo}>{thumbs[p.id] && <Image source={{ uri: thumbs[p.id] }} style={s.photo} />}</View>}
               <View style={{ height: 5, backgroundColor: p.label[1] }} />
               <View style={[s.lid, { backgroundColor: p.label[0] }]}>
-                <Text numberOfLines={2} style={[s.name, { color: inkOn(p.label[0]) }]}>{p.name}</Text>
+                <Text numberOfLines={2} style={[s.name, { color: inkOn(p.label[0]) }]}>{camera?.name ?? p.name}</Text>
               </View>
+              {camera && image && edit && <Image source={camera.art} style={s.art} resizeMode="contain" />}
               {active && <View style={s.check}><Icon name="check" size={14} color="#fff" /></View>}
             </Press>
           );
@@ -95,5 +100,6 @@ const s = StyleSheet.create({
   photo: { width: WIDTH - 5, height: 76, backgroundColor: C.line },
   lid: { height: 44, paddingHorizontal: 8, justifyContent: 'center' },
   name: { fontFamily: F.bold, fontSize: 13, lineHeight: 15 },
+  art: { position: 'absolute', left: 2, top: 38, width: 48, height: 42 },
   check: { position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.green },
 });

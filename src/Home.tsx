@@ -1,16 +1,29 @@
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CAMERAS } from './cameras';
 import { type Photo } from './edit';
 import { Logo } from './Logo';
 import * as storage from './storage';
 import { C, F, R } from './theme';
 import { Button, Icon, Note, Press } from './ui';
 
-export function Home({ photos, busy, onAdd, onSamples, onOpen, onFeed, onSchedule }: {
-  photos: Photo[]; busy: boolean; onAdd: () => void; onSamples: () => void; onOpen: (id: string) => void; onFeed: () => void; onSchedule?: () => void;
+export function Home({ photos, busy, onAdd, onSamples, onOpen, onFeed, onCamera, onSchedule }: {
+  photos: Photo[]; busy: boolean; onAdd: () => void; onSamples: () => void; onOpen: (id: string) => void; onFeed: () => void; onCamera: (id: string) => void; onSchedule?: () => void;
 }) {
   return (
     <ScrollView contentContainerStyle={s.body}>
-      <View style={s.brand}><Logo size={26} /></View>
+      <View style={s.brand}><Logo size={34} /></View>
+
+      <View style={{ gap: 10 }}>
+        <Text style={[s.title, { paddingLeft: 4 }]} accessibilityRole="header">Kamera klasik</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={s.cams}>
+          {CAMERAS.map((c) => (
+            <Press key={c.id} accessibilityLabel={`Potret dengan ${c.name}`} disabled={busy} onPress={() => onCamera(c.id)} style={s.cam}>
+              <Image source={c.art} style={s.camArt} resizeMode="contain" />
+              <Text style={s.camName} numberOfLines={1}>{c.name}</Text>
+            </Press>
+          ))}
+        </ScrollView>
+      </View>
 
       {photos.length === 0 ? (
         <View style={s.empty}>
@@ -52,7 +65,11 @@ export function Home({ photos, busy, onAdd, onSamples, onOpen, onFeed, onSchedul
 
 const s = StyleSheet.create({
   body: { padding: 16, paddingTop: 10, gap: 18 },
-  brand: { height: 76, marginHorizontal: -4, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: C.green }, // seukuran bilah bawah
+  brand: { height: 76, marginHorizontal: -4, borderRadius: 38, paddingLeft: 26, justifyContent: 'center', alignItems: 'flex-start', backgroundColor: C.green }, // seukuran bilah bawah
+  cams: { gap: 10, paddingHorizontal: 16 },
+  cam: { width: 116, paddingTop: 10, paddingBottom: 12, alignItems: 'center', borderRadius: 24, backgroundColor: C.paper },
+  camArt: { width: 92, height: 80 },
+  camName: { fontFamily: F.bold, fontSize: 14, color: C.ink },
   title: { fontFamily: F.title, fontSize: 22, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4 },
   empty: { alignItems: 'flex-start', gap: 10, paddingHorizontal: 4 },

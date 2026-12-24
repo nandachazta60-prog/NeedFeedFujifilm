@@ -3,10 +3,13 @@ import { type SkImage } from '@shopify/react-native-skia';
 import { type ReactNode, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ADJUSTMENTS, ASPECTS, FRAME_COLORS, FRAMES, TEXT_STYLES, newCaption, newEdit, newFrame, type AdjustId, type Edit, type Frame } from './edit';
+import { stampOf } from './cameras';
+import { FONTS } from './fonts';
+import { LensRow } from './LensRow';
 import { PresetStrip, useThumbs } from './PresetStrip';
 import { presetById } from './presets';
 import { C, F, R } from './theme';
-import { Button, Chip, Icon, Note, type IconName } from './ui';
+import { Button, Chip, Icon, Note, Press, type IconName } from './ui';
 
 type Change = (fn: (e: Edit) => Edit) => void;
 type Props = { edit: Edit; onChange: Change };
@@ -68,6 +71,19 @@ export function FramePanel({ image, edit, onChange }: Props & { image?: SkImage 
   );
 }
 
+export function EffectPanel({ edit, onChange }: Props) {
+  return (
+    <View style={{ paddingTop: 16, gap: 14 }}>
+      <LensRow value={edit.lens} onChange={(lens) => onChange((e) => ({ ...e, lens }))} />
+      <View style={{ paddingHorizontal: 16, gap: 8, alignItems: 'flex-start' }}>
+        <Note>Lensa mengubah bentuk dan cahaya. Cap tanggal memakai tanggal hari ini.</Note>
+        <Button title={edit.stamp ? 'Hapus cap tanggal' : 'Pasang cap tanggal'} icon="calendar" kind={edit.stamp ? 'soft' : 'outline'}
+          onPress={() => onChange((e) => ({ ...e, stamp: e.stamp ? undefined : stampOf() }))} />
+      </View>
+    </View>
+  );
+}
+
 export function AdjustPanel({ edit, onChange, hide = [] }: Props & { hide?: AdjustId[] }) {
   const [id, setId] = useState<AdjustId>('exposure');
   const current = ADJUSTMENTS.find((a) => a.id === id)!;
@@ -120,6 +136,16 @@ export function TextPanel({ edit, onChange }: Props) {
         value={t.value} onChangeText={(value) => set({ value })} multiline maxLength={160} style={p.input}
         placeholder="Tulis teks" placeholderTextColor={C.dim} accessibilityLabel="Isi teks"
       />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16 }}>
+        {FONTS.map((f) => {
+          const on = (t.font ?? FONTS[0].id) === f.id;
+          return (
+            <Press key={f.id} accessibilityLabel={`Huruf ${f.name}`} accessibilityState={{ selected: on }} onPress={() => set({ font: f.id })} style={[p.font, on && { backgroundColor: C.mint }]}>
+              <Text style={{ fontFamily: f.id, fontSize: 17, color: on ? C.green : C.ink }}>{f.name}</Text>
+            </Press>
+          );
+        })}
+      </ScrollView>
       <View style={{ flexDirection: 'row' }}>
         {TEXT_STYLES.map((s) => <Chip key={s.id} title={s.name} active={t.style === s.id} onPress={() => set({ style: s.id })} />)}
       </View>
@@ -173,7 +199,8 @@ const p = StyleSheet.create({
   body: { paddingHorizontal: 16, paddingTop: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   value: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  input: { fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.card, height: 64, padding: 12, borderRadius: R.m, textAlignVertical: 'top' },
+  input: { fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.card, height: 52, padding: 12, borderRadius: R.m, textAlignVertical: 'top' },
+  font: { height: 42, paddingHorizontal: 13, justifyContent: 'center', borderRadius: R.full },
   frames: { gap: 10, paddingHorizontal: 16, paddingTop: 18 },
   frame: { width: 80, gap: 5 },
   frameShot: { height: 96, padding: 7, backgroundColor: C.card, borderRadius: 16, borderWidth: 2.5, borderColor: 'transparent' },
@@ -184,6 +211,6 @@ const p = StyleSheet.create({
   tabs: { flexDirection: 'row', backgroundColor: C.paper, paddingBottom: 6 },
   tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 2 },
   tabPill: { width: 52, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontFamily: F.text, fontSize: 13, color: C.dim },
+  tabText: { fontFamily: F.text, fontSize: 12.5, color: C.dim },
   tabActive: { fontFamily: F.bold, color: C.green },
 });

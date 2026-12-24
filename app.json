@@ -33,7 +33,7 @@
         "expo-image-picker",
         {
           "photosPermission": "KenKa memerlukan akses foto dan video untuk mengedit dan menyusun feed Anda.",
-          "cameraPermission": false,
+          "cameraPermission": "KenKa memakai kamera untuk memotret dengan efek kamera klasik.",
           "microphonePermission": false
         }
       ],
@@ -45,6 +45,15 @@
             "photo",
             "video"
           ]
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "KenKa memakai kamera untuk memotret dengan efek kamera klasik.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
         }
       ],
       [

@@ -1,9 +1,10 @@
 import {
-  AlphaType, ClipOp, ColorType, FilterMode, ImageFormat, MipmapMode, PaintStyle, Skia, TextAlign, TileMode,
+  AlphaType, BlurStyle, ClipOp, ColorType, FilterMode, ImageFormat, MipmapMode, PaintStyle, Skia, TextAlign, TileMode,
   type SkCanvas, type SkImage, type SkTypeface, type SkTypefaceFontProvider,
 } from '@shopify/react-native-skia';
 import { Platform } from 'react-native';
-import { type Clip, type Edit, ratioOf } from './edit';
+import { type Clip, type Edit, LENSES, ratioOf } from './edit';
+import { FONTS } from './fonts';
 import { presetById } from './presets';
 
 const source = `
@@ -18,6 +19,7 @@ uniform vec3 pBlack; uniform vec3 pWhite; uniform vec3 pShadowTint; uniform vec3
 uniform vec3 bands[6];
 uniform float pMono; uniform vec3 pMonoMix; uniform float pGrain;
 uniform float pGain; uniform float pFall; uniform float pGlow;
+uniform float pScan; uniform float pLeak; uniform float lens;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 
@@ -88,6 +90,45 @@ vec3 flash(vec3 c) {
   float g = exp2(pGain * mix(0.25, 1.0, smoothstep(0.01, 0.16, dot(l, LUMA))));
   return toGamma(l * g / (1.0 + l * (g - 1.0)));
 }
+float bright(vec3 c) { return smoothstep(0.72, 0.98, dot(c, LUMA)); }
+// Foto seperti terlihat lewat lensa efek.
+vec3 through(vec2 p) {
+  vec2 mid = size * 0.5;
+  if (lens > 0.5 && lens < 1.5) {
+    vec2 uv = (p - mid) / (size.x * 0.5);
+    return image.eval(mid + uv * size.x * 0.5 * (0.62 + 0.62 * dot(uv, uv))).rgb;
+  }
+  vec3 c = image.eval(p).rgb;
+  if (pScan > 0.0) {
+    float wob = (hash(vec2(floor(p.y / size.y * 240.0), 7.0)) - 0.5) * size.x * 0.004;
+    vec2 d = vec2(size.x * 0.007, 0.0);
+    vec2 q = p + vec2(wob, 0.0);
+    vec3 a = image.eval(q + d).rgb; vec3 b = image.eval(q - d).rgb; vec3 m = image.eval(q).rgb;
+    c = mix(c, vec3(mix(a.r, m.r, 0.25), (a.g + b.g + m.g) / 3.0, mix(b.b, m.b, 0.25)), pScan * strength);
+  }
+  if (lens > 1.5 && lens < 2.5) {
+    vec2 d = vec2(0.13, -0.05) * size.x;
+    vec3 ghost = vec3(image.eval(p + d).r, image.eval(p + d * 1.12).g, image.eval(p + d * 1.24).b);
+    vec3 other = vec3(image.eval(p - d * 1.24).r, image.eval(p - d * 1.12).g, image.eval(p - d).b);
+    float k = 0.25 + 0.6 * smoothstep(0.1, 0.6, length((p - mid) / size));
+    c = mix(c, max(c * 0.75, max(ghost, other) * 0.9), k);
+  }
+  if (lens > 2.5 && lens < 3.5) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 4; i++) {
+      float a = 0.26 + float(i) * 1.5708;
+      vec2 dir = vec2(cos(a), sin(a)) * size.x * 0.011;
+      for (int j = 1; j < 11; j++) {
+        vec3 t = image.eval(p + dir * float(j)).rgb;
+        sum += t * bright(t) * (1.0 - float(j) / 11.0);
+      }
+    }
+    c = 1.0 - (1.0 - c) * (1.0 - clamp(sum * 0.32, 0.0, 1.0));
+  }
+  if (lens > 3.5 && lens < 4.5) { c = mix(c, vec3(dot(c, LUMA)) * vec3(1.25, 0.2, 0.12) + vec3(0.1, 0.0, 0.0), 0.86 - 0.3 * p.y / size.y); }
+  if (lens > 4.5) { c *= mix(0.28, 1.0, smoothstep(0.05, 0.7, p.y / size.y)); }
+  return c;
+}
 // Pendar halus di sekitar bagian terang, seperti lensa kamera saku.
 vec3 glow(vec2 p) {
   vec3 sum = vec3(0.0);
@@ -134,10 +175,17 @@ vec3 film(vec3 c) {
 }
 
 half4 main(vec2 p) {
-  vec3 c = userTone(image.eval(p).rgb);
+  vec3 c = userTone(through(p));
   if (pGlow > 0.0) { c = 1.0 - (1.0 - c) * (1.0 - glow(p) * pGlow * strength); }
   c = mix(c, film(c), strength);
   c = mix(c, c * 0.84 + 0.11, fade);
+  if (pLeak > 0.0) {
+    vec2 u = p / size;
+    float side = (1.0 - smoothstep(0.0, 0.34, u.x + 0.12 * noise(vec2(3.0, u.y * 3.0)))) * (0.35 + 0.65 * noise(vec2(u.y * 2.2, 5.0)));
+    side += 0.7 * (1.0 - smoothstep(0.0, 0.2, 1.0 - u.x + 0.16 * noise(vec2(9.0, u.y * 2.0)))) * (1.0 - smoothstep(0.15, 0.75, u.y));
+    c = 1.0 - (1.0 - c) * (1.0 - side * pLeak * strength * vec3(1.0, 0.42, 0.1));
+  }
+  if (pScan > 0.0) { c *= 1.0 - pScan * strength * 0.16 * step(0.5, fract(p.y / size.y * 240.0)); }
   vec2 uv = p / size - 0.5;
   c *= 1.0 - pFall * strength * smoothstep(0.2, 0.78, length(uv + vec2(0.0, 0.05)));
   c *= 1.0 - vignette * 0.75 * smoothstep(0.15, 0.75, length(uv) * 1.05);
@@ -146,6 +194,7 @@ half4 main(vec2 p) {
   vec2 g = p / size.x * 1080.0;
   float n = noise(g * 0.75) * 0.65 + noise(g * 0.37 + 19.0) * 0.35 - 0.5;
   c += n * (grain + pGrain * strength) * 0.34 * (1.0 - 0.75 * abs(y * 2.0 - 1.0));
+  if (lens > 0.5 && lens < 1.5) { c *= 1.0 - smoothstep(0.965, 0.99, length((p - size * 0.5) / (size.x * 0.5))); }
   return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }`;
 
@@ -167,6 +216,7 @@ export function uniformMap(e: Edit, w: number, h: number, clean = false) {
     bands: [...b.red, ...b.yellow, ...b.green, ...b.cyan, ...b.blue, ...b.magenta],
     pMono: l.mono, pMonoMix: l.monoMix, pGrain: clean ? 0 : l.grain,
     pGain: l.gain, pFall: clean ? 0 : l.fall, pGlow: clean ? 0 : l.glow,
+    pScan: clean ? 0 : l.scan, pLeak: clean ? 0 : l.leak, lens: clean ? 0 : LENSES.findIndex((x) => x.id === e.lens) + 1,
   };
 }
 const uniforms = (e: Edit, w: number, h: number, clean: boolean): number[] => Object.values(uniformMap(e, w, h, clean)).flat();
@@ -196,9 +246,9 @@ export function placement(img: Size, e: Edit, w: number, h: number) {
 }
 
 let fonts: SkTypefaceFontProvider | null = null;
-export function setTypeface(typeface: SkTypeface) {
-  fonts = Skia.TypefaceFontProvider.Make();
-  fonts.registerFont(typeface, 'Archivo');
+export function addTypeface(typeface: SkTypeface, family: string) {
+  fonts ??= Skia.TypefaceFontProvider.Make();
+  fonts.registerFont(typeface, family);
 }
 
 export function drawText(canvas: SkCanvas, e: Edit, w: number, h: number) {
@@ -208,7 +258,7 @@ export function drawText(canvas: SkCanvas, e: Edit, w: number, h: number) {
   const fontSize = w * (0.045 + (t.size / 100) * 0.11);
   const p = Skia.ParagraphBuilder.Make({ textAlign: TextAlign.Center }, fonts)
     .pushStyle({
-      fontFamilies: ['Archivo'], fontSize, heightMultiplier: 1.12,
+      fontFamilies: [t.font ?? FONTS[0].id, FONTS[0].id], fontSize, heightMultiplier: 1.12,
       color: Skia.Color(dark ? '#18211D' : '#FFFFFF'),
       shadows: t.style === 'putih' ? [{ color: Skia.Color('rgba(0,0,0,0.45)'), offset: { x: 0, y: fontSize * 0.03 }, blurRadius: fontSize * 0.16 }] : [],
     })
@@ -256,6 +306,39 @@ function drawHoles(canvas: SkCanvas, side: number, w: number, h: number) {
   }
 }
 
+// Ruas angka digital: atas, kiri atas, kanan atas, tengah, kiri bawah, kanan bawah, bawah.
+const DIGITS = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011'];
+/** Cap tanggal jingga di pojok kanan bawah foto, seperti kamera film. */
+function drawStamp(canvas: SkCanvas, text: string, w: number, h: number) {
+  const tall = w * 0.042;
+  const wide = tall * 0.52;
+  const step = wide * 1.5;
+  const thick = tall * 0.13;
+  const glowing = fill('rgba(255,90,20,0.55)');
+  glowing.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, tall * 0.13, true));
+  const x0 = w * 0.94 - text.length * step;
+  const y0 = h - w * 0.06 - tall;
+  for (const paint of [glowing, fill('#FFA24A')]) {
+    [...text].forEach((ch, i) => {
+      const x = x0 + i * step;
+      const bar = (bx: number, by: number, bw: number, bh: number) => canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x + bx, y0 + by, bw, bh), thick * 0.35, thick * 0.35), paint);
+      if (ch === "'") { bar(wide - thick, 0, thick, tall * 0.28); return; }
+      const on = DIGITS[Number(ch)];
+      if (ch === ' ' || !on) return;
+      const half = tall / 2;
+      const flat = (y: number) => bar(thick * 0.7, y, wide - thick * 1.4, thick);
+      const up = (bx: number, y: number) => bar(bx, y + thick * 0.35, thick, half - thick * 0.7);
+      if (on[0] === '1') flat(0);
+      if (on[1] === '1') up(0, 0);
+      if (on[2] === '1') up(wide - thick, 0);
+      if (on[3] === '1') flat(half - thick / 2);
+      if (on[4] === '1') up(0, half);
+      if (on[5] === '1') up(wide - thick, half);
+      if (on[6] === '1') flat(tall - thick);
+    });
+  }
+}
+
 /** Satu-satunya jalur gambar: dipakai pratinjau, thumbnail, dan hasil akhir. */
 export function drawEdit(canvas: SkCanvas, img: SkImage, e: Edit, x: number, y: number, w: number, h: number, clean = false) {
   const f = e.frame;
@@ -272,6 +355,7 @@ export function drawEdit(canvas: SkCanvas, img: SkImage, e: Edit, x: number, y: 
   canvas.translate(b.x, b.y);
   if (b.r) canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(0, 0, b.w, b.h), b.r, b.r), paint);
   else canvas.drawRect(Skia.XYWHRect(0, 0, b.w, b.h), paint);
+  if (e.stamp) drawStamp(canvas, e.stamp, b.w, b.h);
   canvas.restore();
   if (f?.id === 'film') drawHoles(canvas, b.x, w, h);
   if (f?.id === 'garis') {
@@ -341,7 +425,7 @@ export function colorTable(e: Edit): Uint8Array {
     );
   }
   const plain: Edit = {
-    ...e, rotation: 0, zoom: 1, cx: 0, cy: 0, text: undefined, frame: undefined, adjust: { ...e.adjust, vignette: 0, grain: 0 },
+    ...e, rotation: 0, zoom: 1, cx: 0, cy: 0, text: undefined, frame: undefined, lens: undefined, stamp: undefined, adjust: { ...e.adjust, vignette: 0, grain: 0 },
   };
   const surface = Skia.Surface.Make(N, N * N)!;
   drawEdit(surface.getCanvas(), ramp!, plain, 0, 0, N, N * N, true);

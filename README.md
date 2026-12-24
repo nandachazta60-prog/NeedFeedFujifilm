@@ -6,6 +6,8 @@ Edit foto dan Reels dengan preset bergaya film, lalu susun feed Instagram. Andro
 - `src/render.ts`: shader warna, dipakai pratinjau, thumbnail, dan hasil akhir.
 - `src/edit.ts`: daftar bingkai dan warnanya. Bentuk bingkai digambar di `src/render.ts`.
 - `src/Home.tsx`, `src/NavBar.tsx`, `src/Logo.tsx`: beranda, bilah bawah, dan logo.
+- `src/Camera.tsx`, `src/cameras.ts`: kamera klasik (preset, flash, cap tanggal, bingkai). Gambarnya di `assets/cameras`, buatan sendiri.
+- `src/fonts.ts`: huruf untuk teks di foto dan Reels.
 - `src/Soon.tsx`: halaman Kolase dan Template yang isinya menyusul.
 - `src/Feed.tsx`, `src/Editor.tsx`, `src/ReelEditor.tsx`: layar edit dan feed.
 - `src/Schedule.tsx`, `src/server.ts`: jadwal posting ke Instagram (hanya di aplikasi HP).

@@ -4,14 +4,14 @@ import { ActivityIndicator, BackHandler, Image, Platform, Pressable, StyleSheet,
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { canShare, download, saveToGallery, share } from './deliver';
 import { clamp, newEdit, ratioOf, type Edit, type Photo } from './edit';
-import { AdjustPanel, CropPanel, FramePanel, PresetPanel, Tabs, TextPanel, type TabItem } from './panels';
+import { AdjustPanel, CropPanel, EffectPanel, FramePanel, PresetPanel, Tabs, TextPanel, type TabItem } from './panels';
 import { cover, decode, drawEdit, frameBox, renderJpeg, shrink, sizeOf } from './render';
 import * as storage from './storage';
 import { C, F, PANEL, R } from './theme';
 import { Button, Confirm, IconButton, Note } from './ui';
 
-type Tab = 'preset' | 'atur' | 'bingkai' | 'teks' | 'potong';
-const TABS: TabItem<Tab>[] = [['preset', 'Preset', 'film'], ['atur', 'Atur', 'sliders'], ['bingkai', 'Bingkai', 'square'], ['teks', 'Teks', 'type'], ['potong', 'Potong', 'crop']];
+type Tab = 'preset' | 'efek' | 'atur' | 'bingkai' | 'teks' | 'potong';
+const TABS: TabItem<Tab>[] = [['preset', 'Preset', 'film'], ['efek', 'Efek', 'aperture'], ['atur', 'Atur', 'sliders'], ['bingkai', 'Bingkai', 'square'], ['teks', 'Teks', 'type'], ['potong', 'Potong', 'crop']];
 
 export function Editor({ photo, onDone, onDelete }: {
   photo: Photo; onDone: (edit: Edit) => void; onDelete: () => void;
@@ -46,7 +46,7 @@ export function Editor({ photo, onDone, onDelete }: {
 
   const picture = useMemo(() => {
     if (!image || w < 1) return null;
-    const shown = comparing ? { ...edit, preset: 'original', adjust: newEdit().adjust, text: undefined } : edit;
+    const shown = comparing ? { ...edit, preset: 'original', adjust: newEdit().adjust, text: undefined, lens: undefined, stamp: undefined } : edit;
     return createPicture((canvas) => drawEdit(canvas, image, shown, 0, 0, w, h), { width: w, height: h });
   }, [image, edit, comparing, w, h]);
 
@@ -122,6 +122,7 @@ export function Editor({ photo, onDone, onDelete }: {
 
       <View style={s.panel}>
         {tab === 'preset' && <PresetPanel image={image} edit={edit} onChange={setEdit} />}
+        {tab === 'efek' && <EffectPanel edit={edit} onChange={setEdit} />}
         {tab === 'atur' && <AdjustPanel edit={edit} onChange={setEdit} />}
         {tab === 'teks' && <TextPanel edit={edit} onChange={setEdit} />}
         {tab === 'potong' && <CropPanel edit={edit} onChange={setEdit} />}

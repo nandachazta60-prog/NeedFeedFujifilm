@@ -17,13 +17,15 @@ export type Look = {
   gain: number; // flash: naiknya terang, dalam stop
   fall: number; // flash: gelapnya pinggir, 0..1
   glow: number; // pendar di bagian terang, hanya foto
+  scan: number; // garis dan geser warna pita video, hanya foto
+  leak: number; // cahaya bocor di pinggir, hanya foto
 };
 
 export type Preset = {
   id: string;
   name: string;
   note: string;
-  group: 'semua' | 'fuji' | 'ricoh' | 'flash' | 'klasik' | 'mono';
+  group: 'semua' | 'fuji' | 'kamera' | 'ricoh' | 'flash' | 'klasik' | 'mono';
   label: [string, string]; // warna label kotak film
   look: Look;
 };
@@ -35,7 +37,7 @@ const base: Look = {
   shadowTint: [0, 0, 0], highTint: [0, 0, 0],
   bands: { red: flat, yellow: flat, green: flat, cyan: flat, blue: flat, magenta: flat },
   mono: 0, monoMix: [0.3, 0.59, 0.11], grain: 0,
-  gain: 0, fall: 0, glow: 0,
+  gain: 0, fall: 0, glow: 0, scan: 0, leak: 0,
 };
 const look = (l: Partial<Look>): Look => ({ ...base, ...l });
 
@@ -190,6 +192,26 @@ export const PRESETS: Preset[] = [
     }),
   },
   {
+    id: 'ricoh-flash', group: 'ricoh', name: 'Ricoh GR Flash', note: 'Subjek menyala, latar jatuh gelap',
+    label: ['#17181A', '#E8452C'],
+    look: look({ gain: 1.6, fall: 0.74, contrast: 0.5, toe: 0.42, shoulder: 0.06, sat: 0.98, shadowTint: [-0.008, 0, 0.012], highTint: [0.0, 0.002, 0.004], bands: { red: [-2, 1.12, -0.02], yellow: [-4, 1, 0], green: [6, 0.84, -0.04], cyan: [4, 0.95, -0.04], blue: [-4, 1.02, -0.045], magenta: [0, 1, 0] }, grain: 0.12 }),
+  },
+  {
+    id: 'ricoh-flash-malam', group: 'ricoh', name: 'Ricoh Flash Malam', note: 'Latar hampir hitam, warna dingin',
+    label: ['#0C1626', '#7FB2E8'],
+    look: look({ gain: 1.75, fall: 0.86, contrast: 0.56, toe: 0.58, shoulder: 0.04, sat: 0.9, white: [0.975, 0.99, 1], shadowTint: [-0.012, 0.0, 0.02], highTint: [-0.012, 0.002, 0.014], bands: { red: [-2, 1.08, -0.01], yellow: [-4, 0.9, 0], green: [8, 0.78, -0.05], cyan: [4, 0.95, -0.05], blue: [-2, 1.02, -0.055], magenta: [0, 0.95, 0] }, grain: 0.18 }),
+  },
+  {
+    id: 'ricoh-flash-negatif', group: 'ricoh', name: 'Ricoh Flash Negatif', note: 'Flash terang dengan warna film pudar',
+    label: ['#C9788A', '#17181A'],
+    look: look({ gain: 1.5, fall: 0.6, contrast: 0.26, toe: 0.16, shoulder: 0.22, sat: 0.84, black: [0.036, 0.03, 0.036], white: [0.992, 0.98, 0.965], shadowTint: [0.004, -0.004, 0.01], highTint: [0.018, 0.002, -0.006], bands: { red: [-2, 1.08, 0.01], yellow: [-6, 0.92, 0.01], green: [14, 0.74, -0.01], cyan: [-6, 0.86, 0], blue: [-8, 0.88, -0.01], magenta: [0, 1.02, 0.01] }, grain: 0.14 }),
+  },
+  {
+    id: 'mono-flash', group: 'ricoh', name: 'Ricoh Flash B&W', note: 'Kontras keras gaya foto jalanan',
+    label: ['#0F1110', '#FFFFFF'],
+    look: look({ gain: 1.55, fall: 0.66, contrast: 0.68, toe: 0.36, shoulder: 0.02, mono: 1, monoMix: [0.42, 0.48, 0.1], grain: 0.34 }),
+  },
+  {
     id: 'gr-positive', group: 'ricoh', name: 'GR Positive Film', note: 'Jenuh dan kontras, biru pekat',
     label: ['#1E2A44', '#E8452C'],
     look: look({ contrast: 0.42, toe: 0.3, shoulder: 0.12, sat: 1.04, shadowTint: [-0.008, 0, 0.012], highTint: [0.012, 0.004, -0.012], bands: { red: [-2, 1.14, -0.025], yellow: [-5, 1.04, 0], green: [6, 0.86, -0.045], cyan: [4, 1.0, -0.045], blue: [-4, 1.08, -0.05], magenta: [0, 1, -0.01] } }),
@@ -235,11 +257,6 @@ export const PRESETS: Preset[] = [
     look: look({ contrast: -0.08, toe: -0.12, shoulder: 0.3, mono: 1, black: [0.035, 0.037, 0.038], white: [0.975, 0.975, 0.965], grain: 0.08 }),
   },
   {
-    id: 'ricoh-flash', group: 'flash', name: 'Ricoh GR Flash', note: 'Subjek menyala, latar jatuh gelap',
-    label: ['#17181A', '#E8452C'],
-    look: look({ gain: 1.35, fall: 0.62, contrast: 0.5, toe: 0.42, shoulder: 0.06, sat: 0.98, shadowTint: [-0.008, 0, 0.012], highTint: [0.0, 0.002, 0.004], bands: { red: [-2, 1.12, -0.02], yellow: [-4, 1, 0], green: [6, 0.84, -0.04], cyan: [4, 0.95, -0.04], blue: [-4, 1.02, -0.045], magenta: [0, 1, 0] }, grain: 0.12 }),
-  },
-  {
     id: 'fuji-flash', group: 'flash', name: 'Fuji Flash', note: 'Flash kamera film, hijau di bayangan',
     label: ['#0B8A4B', '#F3F6EF'],
     look: look({ gain: 1.2, fall: 0.5, contrast: 0.34, toe: 0.16, shoulder: 0.2, sat: 0.96, black: [0.02, 0.04, 0.032], white: [0.995, 0.992, 0.96], shadowTint: [-0.022, 0.018, 0.004], highTint: [0.012, 0.006, -0.012], bands: { red: [3, 1.16, 0], yellow: [3, 0.92, 0], green: [12, 0.86, -0.02], cyan: [-6, 0.86, -0.02], blue: [-12, 0.86, -0.02], magenta: [6, 0.95, 0] }, grain: 0.16 }),
@@ -275,9 +292,24 @@ export const PRESETS: Preset[] = [
     look: look({ gain: 1.15, fall: 0.42, glow: 0.24, contrast: 0.0, toe: -0.2, shoulder: 0.34, sat: 0.8, black: [0.075, 0.072, 0.09], white: [0.99, 0.965, 0.895], shadowTint: [-0.004, 0.006, 0.014], highTint: [0.022, 0.01, -0.024], bands: { red: [5, 1.0, 0.01], yellow: [-4, 0.95, 0.01], green: [10, 0.8, 0.01], cyan: [-6, 0.95, 0.01], blue: [-14, 0.9, 0.01], magenta: [8, 0.92, 0.01] }, grain: 0.1 }),
   },
   {
-    id: 'mono-flash', group: 'flash', name: 'Flash Hitam Putih', note: 'Kontras keras gaya foto jalanan',
-    label: ['#0F1110', '#FFFFFF'],
-    look: look({ gain: 1.35, fall: 0.66, contrast: 0.68, toe: 0.36, shoulder: 0.02, mono: 1, monoMix: [0.42, 0.48, 0.1], grain: 0.34 }),
+    id: 'cam-x', group: 'kamera', name: 'X Klasik', note: 'Kamera saku film, kalem dan hangat',
+    label: ['#B9BEC1', '#FF6B45'],
+    look: look({ contrast: 0.28, toe: 0.22, shoulder: 0.24, sat: 0.84, black: [0.02, 0.024, 0.022], white: [0.992, 0.98, 0.95], shadowTint: [-0.01, 0.006, 0.006], highTint: [0.018, 0.007, -0.02], bands: { red: [4, 1.06, -0.01], yellow: [-2, 0.92, 0], green: [6, 0.76, -0.035], cyan: [-6, 0.82, -0.02], blue: [-10, 0.84, -0.035], magenta: [6, 0.88, 0] }, fall: 0.18, grain: 0.14 }),
+  },
+  {
+    id: 'cam-slr', group: 'kamera', name: 'SLR 35', note: 'Lensa lama, warna dalam dan berbutir',
+    label: ['#2C2F32', '#C4C8CB'],
+    look: look({ contrast: 0.34, toe: 0.18, shoulder: 0.26, sat: 0.94, black: [0.026, 0.022, 0.024], white: [1, 0.985, 0.945], shadowTint: [-0.004, 0.002, 0.012], highTint: [0.026, 0.01, -0.026], bands: { red: [2, 1.1, -0.01], yellow: [-5, 1.02, 0], green: [-8, 0.84, -0.03], cyan: [-6, 0.9, -0.02], blue: [-6, 0.94, -0.03], magenta: [4, 0.95, 0] }, fall: 0.3, glow: 0.22, grain: 0.22 }),
+  },
+  {
+    id: 'cam-super8', group: 'kamera', name: 'Super 8', note: 'Film rumahan, hangat dan bocor cahaya',
+    label: ['#C4532F', '#FFC542'],
+    look: look({ contrast: 0.12, toe: -0.04, shoulder: 0.34, sat: 0.84, black: [0.075, 0.048, 0.04], white: [0.99, 0.95, 0.85], shadowTint: [0.014, 0.0, -0.004], highTint: [0.036, 0.014, -0.044], bands: { red: [5, 1.08, 0], yellow: [-6, 1.05, 0], green: [-14, 0.72, 0], cyan: [-14, 0.72, 0], blue: [-14, 0.7, 0], magenta: [10, 0.9, 0] }, fall: 0.42, glow: 0.2, leak: 0.85, grain: 0.36 }),
+  },
+  {
+    id: 'cam-vhs', group: 'kamera', name: 'VHS', note: 'Pita video, garis dan warna bergeser',
+    label: ['#24272A', '#3E9A74'],
+    look: look({ contrast: 0.08, toe: -0.16, shoulder: 0.12, sat: 0.92, black: [0.06, 0.062, 0.085], white: [0.955, 0.965, 0.97], shadowTint: [-0.01, 0.0, 0.024], highTint: [0.004, 0.006, -0.004], bands: { red: [-6, 1.16, 0], yellow: [-4, 0.95, 0], green: [6, 0.92, 0], cyan: [4, 1.02, 0], blue: [6, 1.12, 0], magenta: [-4, 1.12, 0] }, fall: 0.16, glow: 0.26, scan: 1, grain: 0.24 }),
   },
   {
     id: 'superia-400', group: 'klasik', name: 'Fuji Superia 400', note: 'Foto harian, hijau dan merah ceria',
@@ -351,7 +383,7 @@ export const PRESETS: Preset[] = [
 ];
 
 export const GROUPS = [
-  { id: 'semua', name: 'Semua' }, { id: 'fuji', name: 'Fujifilm' }, { id: 'ricoh', name: 'Ricoh GR' }, { id: 'flash', name: 'Flash' },
+  { id: 'semua', name: 'Semua' }, { id: 'kamera', name: 'Kamera klasik' }, { id: 'ricoh', name: 'Ricoh' }, { id: 'flash', name: 'Flash' }, { id: 'fuji', name: 'Fujifilm' },
   { id: 'klasik', name: 'Film klasik' }, { id: 'mono', name: 'Hitam putih' },
 ] as const;
 export type GroupId = (typeof GROUPS)[number]['id'];

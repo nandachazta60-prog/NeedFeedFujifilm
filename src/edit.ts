@@ -31,6 +31,7 @@ export type Caption = {
   y: number; // 0..100, posisi dari atas
   size: number; // 0..100
   style: (typeof TEXT_STYLES)[number]['id'];
+  font?: string; // id di fonts.ts, kosong berarti bawaan
 };
 export const newCaption = (): Caption => ({ value: '', y: 45, size: 40, style: 'putih' });
 
@@ -49,6 +50,13 @@ export const FRAME_COLORS = [
 export type Frame = { id: FrameId; size: number; color: string }; // size 0..100
 export const newFrame = (id: FrameId): Frame => { const { size, color } = FRAMES.find((f) => f.id === id)!; return { id, size, color }; };
 
+/** Lensa efek. Urutannya dipakai shader: 1 = mata ikan, dan seterusnya. */
+export const LENSES = [
+  { id: 'ikan', name: 'Mata ikan' }, { id: 'prisma', name: 'Prisma' }, { id: 'bintang', name: 'Bintang' },
+  { id: 'merah', name: 'Merah' }, { id: 'gradasi', name: 'Gradasi' },
+] as const;
+export type LensId = (typeof LENSES)[number]['id'];
+
 export type Edit = {
   preset: string;
   strength: number; // 0..100
@@ -60,6 +68,8 @@ export type Edit = {
   cy: number;
   text?: Caption;
   frame?: Frame; // hanya untuk foto
+  lens?: LensId; // hanya untuk foto
+  stamp?: string; // cap tanggal, hanya untuk foto
 };
 
 export const newEdit = (preset = 'classic-neg'): Edit => ({

@@ -1,6 +1,4 @@
-import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
 import { Gabarito_500Medium } from '@expo-google-fonts/gabarito/500Medium';
-import { Gabarito_700Bold } from '@expo-google-fonts/gabarito/700Bold';
 import { Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito/800ExtraBold';
 import Feather from '@expo/vector-icons/Feather';
 import { Skia } from '@shopify/react-native-skia';
@@ -15,11 +13,13 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { newEdit, type Clip, type Edit, type Frame, type Photo } from './edit';
 import { Editor } from './Editor';
+import { Camera } from './Camera';
 import { Feed } from './Feed';
+import { FONT_FILES, FONTS } from './fonts';
 import { Home } from './Home';
 import { NavBar, type Page } from './NavBar';
 import { ReelEditor } from './ReelEditor';
-import { decode, renderJpeg, setTypeface } from './render';
+import { addTypeface, decode, renderJpeg } from './render';
 import { Schedule } from './Schedule';
 import { canSchedule } from './server';
 import { Soon } from './Soon';
@@ -45,7 +45,7 @@ async function makeThumb(id: string, src: string, edit: Edit) {
 }
 
 /** Luruskan orientasi, kecilkan bila perlu, lalu simpan salinan milik aplikasi. */
-async function importPhoto(uri: string, w: number, h: number): Promise<Photo> {
+async function importPhoto(uri: string, w: number, h: number, edit = newEdit()): Promise<Photo> {
   const job = ImageManipulator.manipulate(uri);
   if (Math.max(w, h) > MAX_EDGE) job.resize(w >= h ? { width: MAX_EDGE } : { height: MAX_EDGE });
   const out = await (await job.renderAsync()).saveAsync({ base64: true, compress: 0.95, format: SaveFormat.JPEG });
@@ -53,7 +53,6 @@ async function importPhoto(uri: string, w: number, h: number): Promise<Photo> {
   const src = `${id}.jpg`;
   try {
     await storage.put(src, out.base64!.replace(/^data:[^,]+,/, ''));
-    const edit = newEdit();
     return { id, src, edit, thumb: await makeThumb(id, src, edit) };
   } catch (e) {
     await storage.remove(src);
@@ -90,20 +89,26 @@ async function bundled(module: number) {
   return { uri: a.localUri ?? a.uri, width: a.width ?? 0, height: a.height ?? 0 };
 }
 
-/** Huruf untuk teks di foto dan video. Tetap Archivo supaya foto lama tidak berubah. */
-async function loadTypeface() {
-  const { uri } = await bundled(Archivo_700Bold);
-  const face = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(uri));
-  if (!face) throw new Error('Huruf tidak bisa dibaca');
-  setTypeface(face);
+/** Huruf untuk teks di foto dan video. Yang gagal dimuat diganti huruf bawaan saat digambar. */
+async function loadTypefaces() {
+  const load = async ({ id, file }: (typeof FONTS)[number]) => {
+    const { uri } = await bundled(file);
+    const face = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(uri));
+    if (!face) throw new Error(`Huruf ${id} tidak bisa dibaca`);
+    addTypeface(face, id);
+  };
+  await load(FONTS[0]);
+  const rest = await Promise.allSettled(FONTS.slice(1).map(load));
+  rest.forEach((r) => { if (r.status === 'rejected') console.warn('Huruf:', r.reason); });
 }
 
 export default function App() {
-  const [fontsReady, fontError] = useFonts({ Gabarito_500Medium, Gabarito_700Bold, Gabarito_800ExtraBold, ...Feather.font });
+  const [fontsReady, fontError] = useFonts({ Gabarito_500Medium, Gabarito_800ExtraBold, ...FONT_FILES, ...Feather.font });
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState(false);
   const [page, setPage] = useState<Page>('beranda');
+  const [camera, setCamera] = useState<string | null>(null); // id kamera klasik yang sedang dipakai
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<Record<string, Edit> | null>(null);
@@ -119,7 +124,7 @@ export default function App() {
     (async () => {
       let saved: Photo[] = [];
       try {
-        await loadTypeface().catch((e) => { console.warn('Huruf teks:', e); setMessage('Huruf untuk teks gagal dimuat. Buka ulang aplikasi.'); });
+        await loadTypefaces().catch((e) => { console.warn('Huruf teks:', e); setMessage('Huruf untuk teks gagal dimuat. Buka ulang aplikasi.'); });
         await storage.init();
         saved = JSON.parse((await storage.loadState()) ?? '[]');
       } catch { setMessage('Feed tersimpan tidak bisa dibaca.'); }
@@ -134,14 +139,14 @@ export default function App() {
     return () => clearTimeout(t);
   }, [message]);
 
-  const importAll = async (list: Picked[]) => {
+  const importAll = async (list: Picked[], edit?: Edit) => {
     setPage('feed');
     let failed = 0;
     for (const [i, a] of list.entries()) {
       setBusy(`Memproses ${i + 1} dari ${list.length}`);
       await pause();
       try {
-        const item = a.type === 'video' ? await importVideo(a) : await importPhoto(a.uri, a.width, a.height);
+        const item = a.type === 'video' ? await importVideo(a) : await importPhoto(a.uri, a.width, a.height, edit);
         commit([item, ...latest.current]);
       } catch (e) { console.warn('Impor gagal:', e); failed++; }
     }
@@ -149,13 +154,13 @@ export default function App() {
     if (failed) setMessage(`${failed} file tidak bisa dibuka. Coba simpan ulang sebagai JPEG atau MP4 lalu tambahkan lagi.`);
   };
 
-  const add = async () => {
+  const add = async (edit?: Edit) => {
     try {
       const r = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, orderedSelection: true, quality: 1,
+        mediaTypes: edit ? ['images'] : ['images', 'videos'], allowsMultipleSelection: true, orderedSelection: true, quality: 1,
         preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
       });
-      if (!r.canceled) await importAll(r.assets as Picked[]);
+      if (!r.canceled) { setCamera(null); await importAll(r.assets as Picked[], edit); }
     } catch (e) {
       console.warn('Galeri gagal:', e);
       setMessage('Galeri tidak bisa membuka file itu. Coba pilih file lain.');
@@ -217,7 +222,8 @@ export default function App() {
   };
 
   const open = photos?.find((p) => p.id === openId);
-  const home = !open && !scheduling;
+  const home = !open && !scheduling && camera === null;
+  const dark = camera !== null && !open;
   // Tombol kembali Android: dari halaman lain ke Beranda dulu, baru keluar.
   useEffect(() => {
     if (!home || page === 'beranda') return;
@@ -226,12 +232,12 @@ export default function App() {
   }, [home, page]);
   const openItem = (id: string) => { if (!busy) setOpenId(id); };
   const onSchedule = canSchedule ? () => setScheduling(true) : undefined;
-  const nav = <NavBar page={page} onPage={setPage} onAdd={add} busy={!!busy} />;
+  const nav = <NavBar page={page} onPage={setPage} onCamera={() => { if (!busy) setCamera(''); }} onAdd={() => add()} busy={!!busy} />;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.card }}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: C.card }}>
+        <StatusBar style={dark ? 'light' : 'dark'} />
+        <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: dark ? '#101412' : C.card }}>
           {!photos || !(fontsReady || fontError) ? <View /> : open?.video ? (
             <ReelEditor
               key={open.id} photo={{ ...open, video: open.video }}
@@ -249,6 +255,12 @@ export default function App() {
             />
           ) : scheduling ? (
             <Schedule photos={photos} onClose={() => setScheduling(false)} />
+          ) : camera !== null ? (
+            <Camera
+              start={camera} last={photos[0]} onClose={() => setCamera(null)} onGallery={add}
+              onOpen={(id) => { setCamera(null); setPage('feed'); setOpenId(id); }}
+              onShot={async (a, edit) => { const item = await importPhoto(a.uri, a.width, a.height, edit); setUndo(null); commit([item, ...latest.current]); }}
+            />
           ) : page === 'feed' ? (
             <Feed
               photos={photos} busy={busy} canUndo={!!undo} nav={nav} onOpen={openItem}
@@ -259,13 +271,13 @@ export default function App() {
           ) : (
             <>
               <View style={{ flex: 1 }}>
-                {page === 'beranda' ? <Home photos={photos} busy={!!busy} onAdd={add} onSamples={samples} onOpen={openItem} onFeed={() => setPage('feed')} onSchedule={onSchedule} /> : <Soon page={page} />}
+                {page === 'beranda' ? <Home photos={photos} busy={!!busy} onAdd={() => add()} onSamples={samples} onOpen={openItem} onFeed={() => setPage('feed')} onCamera={setCamera} onSchedule={onSchedule} /> : <Soon page={page} />}
               </View>
               {nav}
             </>
           )}
           {home && photos && <Toast busy={busy} message={message} />}
-          <SafeAreaView edges={['bottom']} style={{ backgroundColor: open ? C.paper : C.card }} />
+          <SafeAreaView edges={['bottom']} style={{ backgroundColor: open ? C.paper : dark ? '#101412' : C.card }} />
         </SafeAreaView>
       </SafeAreaProvider>
     </GestureHandlerRootView>
