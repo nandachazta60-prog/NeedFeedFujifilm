@@ -10,16 +10,13 @@ export function Home({ photos, busy, onAdd, onSamples, onOpen, onFeed, onSchedul
 }) {
   return (
     <ScrollView contentContainerStyle={s.body}>
-      <View style={s.hero}>
-        <Logo size={40} />
-        <Text style={s.lead}>Warna film dan flash untuk foto, Reels, dan feed Anda.</Text>
-        <View style={{ alignItems: 'flex-start' }}><Button title="Tambah foto atau video" icon="plus" kind="white" disabled={busy} onPress={onAdd} /></View>
-      </View>
+      <View style={s.brand}><Logo size={26} /></View>
 
       {photos.length === 0 ? (
         <View style={s.empty}>
           <Text style={s.title}>Belum ada foto</Text>
           <Note>Ambil dari galeri, atau coba dulu dengan foto contoh.</Note>
+          <Button title="Tambah foto atau video" icon="plus" kind="solid" disabled={busy} onPress={onAdd} />
           <Button title="Coba dengan foto contoh" kind="soft" disabled={busy} onPress={onSamples} />
         </View>
       ) : (
@@ -54,9 +51,8 @@ export function Home({ photos, busy, onAdd, onSamples, onOpen, onFeed, onSchedul
 }
 
 const s = StyleSheet.create({
-  body: { padding: 16, paddingTop: 10, gap: 22 },
-  hero: { padding: 24, gap: 16, borderRadius: 32, backgroundColor: C.green },
-  lead: { fontFamily: F.text, fontSize: 18, lineHeight: 25, color: C.leaf },
+  body: { padding: 16, paddingTop: 10, gap: 18 },
+  brand: { height: 76, marginHorizontal: -4, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: C.green }, // seukuran bilah bawah
   title: { fontFamily: F.title, fontSize: 22, color: C.ink },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 4 },
   empty: { alignItems: 'flex-start', gap: 10, paddingHorizontal: 4 },
