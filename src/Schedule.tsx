@@ -73,7 +73,7 @@ export function Schedule({ photos, onClose }: { photos: Photo[]; onClose: () => 
   if (view.at === 'pilih') {
     return (
       <View style={s.screen}>
-        <View style={s.bar}><Button title="Kembali" onPress={back} /></View>
+        <View style={s.bar}><Button title="Kembali" icon="chevron-left" onPress={back} /></View>
         <ScrollView contentContainerStyle={s.body}>
           <Text style={s.title} accessibilityRole="header">Pilih dari feed</Text>
           {photos.length === 0 && <Note>Feed masih kosong. Tambahkan foto atau video dulu.</Note>}
@@ -100,8 +100,8 @@ export function Schedule({ photos, onClose }: { photos: Photo[]; onClose: () => 
   return (
     <View style={s.screen}>
       <View style={s.bar}>
-        <Button title="Kembali" onPress={back} />
-        <Button title="Jadwalkan" kind="solid" onPress={() => setView({ at: 'pilih' })} />
+        <Button title="Kembali" icon="chevron-left" onPress={back} />
+        <Button title="Jadwalkan" kind="solid" icon="plus" onPress={() => setView({ at: 'pilih' })} />
       </View>
       <ScrollView contentContainerStyle={s.body}>
         <View>
@@ -150,7 +150,7 @@ function Connect({ onClose, onReady }: { onClose: () => void; onReady: (c: Conne
   };
   return (
     <View style={s.screen}>
-      <View style={s.bar}><Button title="Kembali" onPress={onClose} /></View>
+      <View style={s.bar}><Button title="Kembali" icon="chevron-left" onPress={onClose} /></View>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         <Text style={s.title} accessibilityRole="header">Sambungkan server</Text>
         <Note>Server Anda yang memposting pada jamnya, jadi HP boleh mati. Kode akses adalah kode yang Anda buat sendiri di Supabase.</Note>
@@ -194,8 +194,8 @@ function Compose({ conn, photo, post, onBack, onDone, lock }: {
   return (
     <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={s.bar}>
-        <Button title="Kembali" disabled={!!step} onPress={onBack} />
-        <Button title={photo ? 'Jadwalkan' : 'Simpan'} kind="solid" disabled={!!step} onPress={save} />
+        <Button title="Kembali" icon="chevron-left" disabled={!!step} onPress={onBack} />
+        <Button title={photo ? 'Jadwalkan' : 'Simpan'} kind="solid" icon={photo ? 'calendar' : 'check'} disabled={!!step} onPress={save} />
       </View>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         <Text style={s.title} accessibilityRole="header">{photo ? (reel ? 'Jadwalkan Reels' : 'Jadwalkan foto') : 'Ubah jadwal'}</Text>
@@ -217,7 +217,7 @@ function Compose({ conn, photo, post, onBack, onDone, lock }: {
             {image ? <Image source={{ uri: image }} style={[s.preview, { aspectRatio: reel ? 9 / 16 : photo.edit.aspect === '1:1' ? 1 : 4 / 5 }]} accessibilityLabel="Hasil yang akan diposting" /> : null}
           </>
         )}
-        {post && <View style={{ alignItems: 'flex-start', marginLeft: -14 }}><Button title="Hapus jadwal" kind="danger" disabled={!!step} onPress={cancel} /></View>}
+        {post && <View style={{ alignItems: 'flex-start', marginLeft: -14 }}><Button title="Hapus jadwal" kind="danger" icon="trash-2" disabled={!!step} onPress={cancel} /></View>}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -227,11 +227,11 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.card },
   bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 6 },
   body: { paddingHorizontal: 16, paddingBottom: 32, gap: 16 },
-  title: { fontFamily: F.bold, fontSize: 28, color: C.ink },
+  title: { fontFamily: F.title, fontSize: 30, letterSpacing: -0.5, color: C.ink },
   section: { fontFamily: F.bold, fontSize: 18, color: C.ink, marginTop: 8 },
   label: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   warn: { flexShrink: 1, fontFamily: F.text, fontSize: 15, lineHeight: 21, color: C.red },
-  item: { gap: 3, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.line },
+  item: { gap: 3, padding: 14, backgroundColor: C.paper, borderRadius: 6 },
   itemTitle: { fontFamily: F.bold, fontSize: 17, color: C.ink },
   itemText: { fontFamily: F.text, fontSize: 15, lineHeight: 21, color: C.dim },
   input: { minHeight: 48, paddingHorizontal: 12, backgroundColor: C.paper, borderRadius: 4, fontFamily: F.text, fontSize: 16, color: C.ink },

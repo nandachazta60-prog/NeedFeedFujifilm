@@ -1,5 +1,5 @@
 import {
-  AlphaType, ClipOp, ColorType, FilterMode, ImageFormat, MipmapMode, Skia, TextAlign, TileMode,
+  AlphaType, ClipOp, ColorType, FilterMode, ImageFormat, MipmapMode, PaintStyle, Skia, TextAlign, TileMode,
   type SkCanvas, type SkImage, type SkTypeface, type SkTypefaceFontProvider,
 } from '@shopify/react-native-skia';
 import { Platform } from 'react-native';
@@ -208,16 +208,57 @@ export function drawText(canvas: SkCanvas, e: Edit, w: number, h: number) {
   p.paint(canvas, x, y);
 }
 
+const fill = (color: string) => { const p = Skia.Paint(); p.setAntiAlias(true); p.setColor(Skia.Color(color)); return p; };
+
+/** Letak foto di dalam bingkai. Ukuran hasil tetap w x h, jadi petak feed tidak berubah. */
+export function frameBox(e: Edit, w: number, h: number) {
+  const k = (e.frame?.size ?? 0) / 100;
+  const inset = (side: number, top: number, bottom: number, r = 0) => ({ x: side, y: top, w: w - side * 2, h: h - top - bottom, r });
+  switch (e.frame?.id) {
+    case 'polos': return inset(w * (0.02 + 0.13 * k), w * (0.02 + 0.13 * k), w * (0.02 + 0.13 * k));
+    case 'bulat': return inset(w * (0.02 + 0.13 * k), w * (0.02 + 0.13 * k), w * (0.02 + 0.13 * k), w * 0.055);
+    case 'instan': { const m = w * (0.035 + 0.05 * k); return inset(m, m, m * 3.4); }
+    case 'film': return inset(w * (0.075 + 0.06 * k), w * 0.022, w * 0.022);
+    default: return inset(0, 0, 0);
+  }
+}
+/** Lubang di kedua sisi film 35 mm. */
+function drawHoles(canvas: SkCanvas, side: number, w: number, h: number) {
+  const hw = side * 0.5;
+  const hh = hw * 0.72;
+  const count = Math.round(h / (hh * 2.2));
+  const paint = fill('#E9ECEA');
+  for (let i = 0; i < count; i++) {
+    const y = ((i + 0.5) * h) / count - hh / 2;
+    for (const x of [(side - hw) / 2, w - (side + hw) / 2]) canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(x, y, hw, hh), hh * 0.24, hh * 0.24), paint);
+  }
+}
+
 /** Satu-satunya jalur gambar: dipakai pratinjau, thumbnail, dan hasil akhir. */
 export function drawEdit(canvas: SkCanvas, img: SkImage, e: Edit, x: number, y: number, w: number, h: number, clean = false) {
-  const m = placement(sizeOf(img), e, w, h);
+  const f = e.frame;
+  const b = frameBox(e, w, h);
+  const m = placement(sizeOf(img), e, b.w, b.h);
   const child = img.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None, m);
   const paint = Skia.Paint();
-  paint.setShader(effect.makeShaderWithChildren(uniforms(e, w, h, clean), [child]));
+  paint.setShader(effect.makeShaderWithChildren(uniforms(e, b.w, b.h, clean), [child]));
   canvas.save();
   canvas.translate(x, y);
   canvas.clipRect(Skia.XYWHRect(0, 0, w, h), ClipOp.Intersect, true);
-  canvas.drawRect(Skia.XYWHRect(0, 0, w, h), paint);
+  if (f && f.id !== 'garis') canvas.drawRect(Skia.XYWHRect(0, 0, w, h), fill(f.id === 'film' ? '#141615' : f.color));
+  canvas.save();
+  canvas.translate(b.x, b.y);
+  if (b.r) canvas.drawRRect(Skia.RRectXY(Skia.XYWHRect(0, 0, b.w, b.h), b.r, b.r), paint);
+  else canvas.drawRect(Skia.XYWHRect(0, 0, b.w, b.h), paint);
+  canvas.restore();
+  if (f?.id === 'film') drawHoles(canvas, b.x, w, h);
+  if (f?.id === 'garis') {
+    const line = fill(f.color);
+    const inset = w * (0.025 + 0.06 * (f.size / 100));
+    line.setStyle(PaintStyle.Stroke);
+    line.setStrokeWidth(w * 0.005);
+    canvas.drawRect(Skia.XYWHRect(inset, inset, w - inset * 2, h - inset * 2), line);
+  }
   drawText(canvas, e, w, h);
   canvas.restore();
 }
@@ -251,7 +292,8 @@ export function shrink(img: SkImage, longEdge: number): SkImage {
 /** Hasil JPEG base64. Lebar mengikuti piksel asli yang tersisa, maksimal maxWidth. */
 export function renderJpeg(img: SkImage, e: Edit, maxWidth: number, quality: number): string {
   const ratio = ratioOf(e.aspect);
-  const native = 1 / cover(sizeOf(img), e, 1, 1 / ratio).scale;
+  const box = frameBox(e, 1, 1 / ratio);
+  const native = 1 / cover(sizeOf(img), e, box.w, box.h).scale;
   const w = Math.max(1, Math.round(Math.min(maxWidth, native)));
   const h = Math.floor(w / ratio); // ke bawah, karena Instagram menolak foto yang sedikit saja lebih tinggi dari 4:5
   const surface = makeSurface(w, h);
@@ -277,7 +319,7 @@ export function colorTable(e: Edit): Uint8Array {
     );
   }
   const plain: Edit = {
-    ...e, rotation: 0, zoom: 1, cx: 0, cy: 0, text: undefined, adjust: { ...e.adjust, vignette: 0, grain: 0 },
+    ...e, rotation: 0, zoom: 1, cx: 0, cy: 0, text: undefined, frame: undefined, adjust: { ...e.adjust, vignette: 0, grain: 0 },
   };
   const surface = Skia.Surface.Make(N, N * N)!;
   drawEdit(surface.getCanvas(), ramp!, plain, 0, 0, N, N * N, true);

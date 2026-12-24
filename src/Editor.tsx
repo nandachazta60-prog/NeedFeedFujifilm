@@ -4,14 +4,14 @@ import { ActivityIndicator, BackHandler, Image, Platform, Pressable, StyleSheet,
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { canShare, download, saveToGallery, share } from './deliver';
 import { clamp, newEdit, ratioOf, type Edit, type Photo } from './edit';
-import { AdjustPanel, CropPanel, DeleteButton, PresetPanel, Tabs, TextPanel } from './panels';
-import { cover, decode, drawEdit, renderJpeg, shrink, sizeOf } from './render';
+import { AdjustPanel, CropPanel, FramePanel, PresetPanel, Tabs, TextPanel, type TabItem } from './panels';
+import { cover, decode, drawEdit, frameBox, renderJpeg, shrink, sizeOf } from './render';
 import * as storage from './storage';
-import { C, F } from './theme';
-import { Button, Note } from './ui';
+import { C, F, PANEL } from './theme';
+import { Button, Confirm, IconButton, Note } from './ui';
 
-type Tab = 'preset' | 'atur' | 'teks' | 'potong';
-const TABS: [Tab, string][] = [['preset', 'Preset'], ['atur', 'Atur'], ['teks', 'Teks'], ['potong', 'Potong']];
+type Tab = 'preset' | 'atur' | 'bingkai' | 'teks' | 'potong';
+const TABS: TabItem<Tab>[] = [['preset', 'Preset', 'film'], ['atur', 'Atur', 'sliders'], ['bingkai', 'Bingkai', 'square'], ['teks', 'Teks', 'type'], ['potong', 'Potong', 'crop']];
 
 export function Editor({ photo, onDone, onDelete }: {
   photo: Photo; onDone: (edit: Edit) => void; onDelete: () => void;
@@ -21,6 +21,7 @@ export function Editor({ photo, onDone, onDelete }: {
   const [tab, setTab] = useState<Tab>('preset');
   const [comparing, setComparing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState('');
   const [result, setResult] = useState('');
   const [area, setArea] = useState({ w: 0, h: 0 });
@@ -55,7 +56,8 @@ export function Editor({ photo, onDone, onDelete }: {
     onActivate: () => { start.current = { cx: edit.cx, cy: edit.cy }; },
     onUpdate: (e) => {
       if (!image) return;
-      const { spareX, spareY } = cover(sizeOf(image), edit, w, h);
+      const box = frameBox(edit, w, h);
+      const { spareX, spareY } = cover(sizeOf(image), edit, box.w, box.h);
       setEdit((v) => ({
         ...v,
         cx: spareX > 1 ? clamp(start.current.cx - e.translationX / spareX, 0, 1) : v.cx,
@@ -94,9 +96,10 @@ export function Editor({ photo, onDone, onDelete }: {
   return (
     <View style={s.screen}>
       <View style={s.bar}>
-        <Button title="Selesai" onPress={() => onDone(edit)} />
-        <View style={{ flexDirection: 'row' }}>
-          {canShare && <Button title="Bagikan" disabled={busy || !image} onPress={() => output(share)} />}
+        <Button title="Selesai" icon="chevron-left" onPress={() => onDone(edit)} />
+        <View style={s.actions}>
+          <IconButton icon="trash-2" label="Hapus foto" disabled={busy} onPress={() => setAsking(true)} />
+          {canShare && <IconButton icon="share-2" label="Bagikan" disabled={busy || !image} onPress={() => output(share)} />}
           <Button title={busy ? 'Memproses' : 'Simpan foto'} kind="solid" disabled={busy || !image} onPress={save} />
         </View>
       </View>
@@ -121,10 +124,12 @@ export function Editor({ photo, onDone, onDelete }: {
         {tab === 'preset' && <PresetPanel image={image} edit={edit} onChange={setEdit} />}
         {tab === 'atur' && <AdjustPanel edit={edit} onChange={setEdit} />}
         {tab === 'teks' && <TextPanel edit={edit} onChange={setEdit} />}
-        {tab === 'potong' && <CropPanel edit={edit} onChange={setEdit}><DeleteButton onDelete={onDelete} /></CropPanel>}
+        {tab === 'potong' && <CropPanel edit={edit} onChange={setEdit} />}
+        {tab === 'bingkai' && <FramePanel image={image} edit={edit} onChange={setEdit} />}
       </View>
 
       <Tabs items={TABS} value={tab} onChange={setTab} />
+      <Confirm open={asking} title="Hapus foto ini dari feed?" note="Foto asli di galeri HP tidak ikut terhapus." action="Hapus foto" onCancel={() => setAsking(false)} onConfirm={onDelete} />
     </View>
   );
 }
@@ -134,5 +139,6 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, paddingVertical: 6 },
   stage: { flex: 1, marginHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   message: { fontFamily: F.text, fontSize: 14, color: C.dim, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 16 },
-  panel: { height: 236 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  panel: { height: PANEL, backgroundColor: C.paper },
 });

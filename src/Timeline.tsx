@@ -121,7 +121,7 @@ export function Timeline({ uri, clip, mode, playhead, onChange }: {
 const s = StyleSheet.create({
   strip: { height: 60 },
   shots: { position: 'absolute', left: GRIP, right: GRIP, top: 0, bottom: 0, flexDirection: 'row' },
-  dim: { position: 'absolute', top: 0, bottom: 0, backgroundColor: 'rgba(211,214,213,0.78)' },
+  dim: { position: 'absolute', top: 0, bottom: 0, backgroundColor: 'rgba(247,249,248,0.8)' },
   frame: { position: 'absolute', top: 0, bottom: 0, borderTopWidth: 3, borderBottomWidth: 3, borderColor: C.ink, flexDirection: 'row', justifyContent: 'space-between' },
   grip: { width: GRIP, backgroundColor: C.ink },
   head: { position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: '#fff' },

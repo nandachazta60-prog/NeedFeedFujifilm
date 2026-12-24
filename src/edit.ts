@@ -34,6 +34,21 @@ export type Caption = {
 };
 export const newCaption = (): Caption => ({ value: '', y: 45, size: 40, style: 'putih' });
 
+export const FRAMES = [
+  { id: 'polos', name: 'Polos', size: 30, color: '#FFFFFF' },
+  { id: 'instan', name: 'Instan', size: 40, color: '#FFFFFF' },
+  { id: 'film', name: 'Film 35 mm', size: 40, color: '#141615' },
+  { id: 'bulat', name: 'Sudut bulat', size: 30, color: '#FFFFFF' },
+  { id: 'garis', name: 'Garis tipis', size: 30, color: '#FFFFFF' },
+] as const;
+export type FrameId = (typeof FRAMES)[number]['id'];
+export const FRAME_COLORS = [
+  { id: '#FFFFFF', name: 'Putih' }, { id: '#F1E8D6', name: 'Krem' }, { id: '#E7C8C0', name: 'Merah muda' }, { id: '#A9C3CF', name: 'Biru muda' },
+  { id: '#00693F', name: 'Hijau' }, { id: '#7A2E22', name: 'Merah bata' }, { id: '#141615', name: 'Hitam' },
+] as const;
+export type Frame = { id: FrameId; size: number; color: string }; // size 0..100
+export const newFrame = (id: FrameId): Frame => { const { size, color } = FRAMES.find((f) => f.id === id)!; return { id, size, color }; };
+
 export type Edit = {
   preset: string;
   strength: number; // 0..100
@@ -44,6 +59,7 @@ export type Edit = {
   cx: number; // 0..1, posisi potongan
   cy: number;
   text?: Caption;
+  frame?: Frame; // hanya untuk foto
 };
 
 export const newEdit = (preset = 'classic-neg'): Edit => ({

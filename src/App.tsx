@@ -1,5 +1,7 @@
 import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
+import { Archivo_800ExtraBold } from '@expo-google-fonts/archivo/800ExtraBold';
+import Feather from '@expo/vector-icons/Feather';
 import { Skia } from '@shopify/react-native-skia';
 import { Asset } from 'expo-asset';
 import { useFonts } from 'expo-font';
@@ -10,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { newEdit, type Clip, type Edit, type Photo } from './edit';
+import { newEdit, type Clip, type Edit, type Frame, type Photo } from './edit';
 import { Editor } from './Editor';
 import { Feed } from './Feed';
 import { ReelEditor } from './ReelEditor';
@@ -92,7 +94,7 @@ async function loadTypeface() {
 }
 
 export default function App() {
-  const [fontsReady, fontError] = useFonts({ Archivo_500Medium, Archivo_700Bold });
+  const [fontsReady, fontError] = useFonts({ Archivo_500Medium, Archivo_700Bold, Archivo_800ExtraBold, ...Feather.font });
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState(false);
@@ -173,11 +175,13 @@ export default function App() {
     }
     setBusy('');
   };
-  const presetAll = async (preset: string) => {
-    const before = Object.fromEntries(latest.current.map((p) => [p.id, p.edit]));
-    await reEdit(Object.fromEntries(latest.current.map((p) => [p.id, { ...p.edit, preset }])));
+  const editAll = async (list: Photo[], patch: Partial<Edit>) => {
+    const before = Object.fromEntries(list.map((p) => [p.id, p.edit]));
+    await reEdit(Object.fromEntries(list.map((p) => [p.id, { ...p.edit, ...patch }])));
     setUndo(before);
   };
+  const presetAll = (preset: string) => editAll(latest.current, { preset });
+  const frameAll = (frame?: Frame) => editAll(latest.current.filter((p) => !p.video), { frame });
 
   const finishReel = async (p: Photo & { video: Clip }, edit: Edit, clip: Clip) => {
     setOpenId(null);
@@ -196,23 +200,27 @@ export default function App() {
     }
     await reEdit({ [p.id]: edit });
   };
-  const removePhoto = (p: Photo) => {
+  const removePhotos = (ids: string[]) => {
     setOpenId(null);
-    commit(latest.current.filter((x) => x.id !== p.id));
-    [p.src, p.thumb, p.video?.file].forEach((f) => { if (f) storage.remove(f); });
+    setUndo(null);
+    const gone = latest.current.filter((x) => ids.includes(x.id));
+    commit(latest.current.filter((x) => !ids.includes(x.id)));
+    gone.flatMap((p) => [p.src, p.thumb, p.video?.file]).forEach((f) => { if (f) storage.remove(f); });
+    if (gone.length > 1) setMessage(`${gone.length} item dihapus dari feed`);
   };
 
   const open = photos?.find((p) => p.id === openId);
+  const home = !open && !scheduling;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.card }}>
       <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <SafeAreaView style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
+        <StatusBar style={home ? 'light' : 'dark'} />
+        <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: home ? C.green : C.card }}>
           {!photos || !(fontsReady || fontError) ? <View /> : open?.video ? (
             <ReelEditor
               key={open.id} photo={{ ...open, video: open.video }}
               onDone={(edit, clip) => finishReel({ ...open, video: open.video! }, edit, clip)}
-              onDelete={() => removePhoto(open)}
+              onDelete={() => removePhotos([open.id])}
             />
           ) : open ? (
             <Editor
@@ -221,7 +229,7 @@ export default function App() {
                 setOpenId(null);
                 if (JSON.stringify(edit) !== JSON.stringify(open.edit)) { setUndo(null); reEdit({ [open.id]: edit }); }
               }}
-              onDelete={() => removePhoto(open)}
+              onDelete={() => removePhotos([open.id])}
             />
           ) : scheduling ? (
             <Schedule photos={photos} onClose={() => setScheduling(false)} />
@@ -230,10 +238,11 @@ export default function App() {
               photos={photos} busy={busy} message={message} canUndo={!!undo}
               onAdd={add} onSamples={samples} onOpen={(id) => { if (!busy) setOpenId(id); }}
               onMove={(from, to) => { const n = [...latest.current]; n.splice(to, 0, ...n.splice(from, 1)); commit(n); }}
-              onPresetAll={presetAll} onUndo={() => { const u = undo; setUndo(null); if (u) reEdit(u); }}
+              onPresetAll={presetAll} onFrameAll={frameAll} onDelete={removePhotos} onUndo={() => { const u = undo; setUndo(null); if (u) reEdit(u); }}
               onSchedule={canSchedule ? () => setScheduling(true) : undefined}
             />
           )}
+          <SafeAreaView edges={['bottom']} style={{ backgroundColor: scheduling && !open ? C.card : C.paper }} />
         </SafeAreaView>
       </SafeAreaProvider>
     </GestureHandlerRootView>

@@ -4,17 +4,17 @@ import { BackHandler, Image, Platform, Pressable, StyleSheet, Text, View } from 
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { canShare, download, saveFile, saveToGallery, shareFile } from './deliver';
 import { clamp, type Clip, type Edit, type Photo } from './edit';
-import { AdjustPanel, DeleteButton, PresetPanel, Row, Tabs, TextPanel, Zoom } from './panels';
+import { AdjustPanel, PresetPanel, Row, Tabs, TextPanel, Zoom, type TabItem } from './panels';
 import { cover, decode, drawOverlay, reelJob, renderJpeg, shrink } from './render';
 import { Stage, VideoResult } from './Stage';
 import * as storage from './storage';
-import { C, F } from './theme';
+import { C, F, PANEL } from './theme';
 import { Timeline, type Playhead } from './Timeline';
-import { Button, Note } from './ui';
+import { Button, Confirm, IconButton, Note } from './ui';
 import { cancelExport, exportVideo, frame } from './video';
 
 type Tab = 'durasi' | 'preset' | 'atur' | 'teks' | 'cover';
-const TABS: [Tab, string][] = [['durasi', 'Durasi'], ['preset', 'Preset'], ['atur', 'Atur'], ['teks', 'Teks'], ['cover', 'Cover']];
+const TABS: TabItem<Tab>[] = [['durasi', 'Durasi', 'scissors'], ['preset', 'Preset', 'film'], ['atur', 'Atur', 'sliders'], ['teks', 'Teks', 'type'], ['cover', 'Cover', 'image']];
 const RATIO = 9 / 16;
 type Result = { kind: 'video' | 'cover'; uri: string; mime: string };
 
@@ -30,6 +30,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
   const [image, setImage] = useState<SkImage>();
   const [progress, setProgress] = useState<number | null>(null);
   const [message, setMessage] = useState('');
+  const [asking, setAsking] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const uri = storage.fileUri(clip.file);
@@ -125,9 +126,10 @@ export function ReelEditor({ photo, onDone, onDelete }: {
   return (
     <View style={s.screen}>
       <View style={s.bar}>
-        <Button title="Selesai" disabled={busy} onPress={() => onDone(edit, clip)} />
-        <View style={{ flexDirection: 'row' }}>
-          {canShare && <Button title="Bagikan" disabled={busy} onPress={() => makeVideo((r) => shareFile(r.uri, r.mime))} />}
+        <Button title="Selesai" icon="chevron-left" disabled={busy} onPress={() => onDone(edit, clip)} />
+        <View style={s.actions}>
+          <IconButton icon="trash-2" label="Hapus Reels" disabled={busy} onPress={() => { setPaused(true); setAsking(true); }} />
+          {canShare && <IconButton icon="share-2" label="Bagikan" disabled={busy} onPress={() => makeVideo((r) => shareFile(r.uri, r.mime))} />}
           <Button title="Simpan video" kind="solid" disabled={busy} onPress={() => makeVideo((r) => saveFile(r.uri))} />
         </View>
       </View>
@@ -164,10 +166,9 @@ export function ReelEditor({ photo, onDone, onDelete }: {
               <View style={s.body}>
                 <Timeline uri={uri} clip={clip} mode="potong" playhead={playhead} onChange={changeClip} />
                 <Zoom edit={edit} onChange={setEdit} />
-                <Row>
-                  <Button title={clip.muted ? 'Nyalakan suara' : 'Matikan suara'} onPress={() => setClip((c) => ({ ...c, muted: !c.muted }))} />
-                  <DeleteButton onDelete={onDelete} />
-                </Row>
+                <View style={{ alignItems: 'flex-start', marginLeft: -14 }}>
+                  <Button title={clip.muted ? 'Nyalakan suara' : 'Matikan suara'} icon={clip.muted ? 'volume-x' : 'volume-2'} onPress={() => setClip((c) => ({ ...c, muted: !c.muted }))} />
+                </View>
               </View>
             )}
             {tab === 'preset' && <PresetPanel image={image} edit={edit} onChange={setEdit} />}
@@ -183,6 +184,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
         )}
       </View>
       <Tabs items={TABS} value={tab} onChange={(t) => { if (!busy) changeTab(t); }} />
+      <Confirm open={asking} title="Hapus Reels ini dari feed?" note="Video asli di galeri HP tidak ikut terhapus." action="Hapus Reels" onCancel={() => setAsking(false)} onConfirm={onDelete} />
     </View>
   );
 }
@@ -194,7 +196,8 @@ const s = StyleSheet.create({
   play: { position: 'absolute', alignSelf: 'center', top: '50%', marginTop: -30, width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(24,33,29,0.6)', alignItems: 'center', justifyContent: 'center' },
   triangle: { marginLeft: 5, borderLeftWidth: 20, borderTopWidth: 12, borderBottomWidth: 12, borderLeftColor: '#fff', borderTopColor: 'transparent', borderBottomColor: 'transparent' },
   message: { fontFamily: F.text, fontSize: 14, color: C.dim, textAlign: 'center', paddingVertical: 8, paddingHorizontal: 16 },
-  panel: { height: 236 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  panel: { height: PANEL, backgroundColor: C.paper },
   body: { paddingHorizontal: 16, paddingTop: 10 },
   value: { fontFamily: F.bold, fontSize: 15, color: C.ink },
   track: { height: 6, backgroundColor: C.line, marginVertical: 14 },

@@ -1,25 +1,68 @@
 import Slider from '@react-native-community/slider';
 import { type SkImage } from '@shopify/react-native-skia';
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ADJUSTMENTS, ASPECTS, TEXT_STYLES, newCaption, newEdit, type AdjustId, type Edit } from './edit';
-import { PresetStrip } from './PresetStrip';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ADJUSTMENTS, ASPECTS, FRAME_COLORS, FRAMES, TEXT_STYLES, newCaption, newEdit, newFrame, type AdjustId, type Edit, type Frame } from './edit';
+import { PresetStrip, useThumbs } from './PresetStrip';
 import { presetById } from './presets';
 import { C, F } from './theme';
-import { Button, Chip, Note } from './ui';
+import { Button, Chip, Icon, Note, type IconName } from './ui';
 
 type Change = (fn: (e: Edit) => Edit) => void;
 type Props = { edit: Edit; onChange: Change };
 
 export function PresetPanel({ image, edit, onChange }: Props & { image?: SkImage }) {
-  const off = edit.preset === 'original';
   return (
     <>
       <PresetStrip image={image} edit={edit} selected={edit.preset} onSelect={(id) => onChange((e) => ({ ...e, preset: id }))} />
       <View style={p.body}>
         <Row><Note>{presetById(edit.preset).note}</Note><Text style={p.value}>{edit.strength}%</Text></Row>
-        <Slide label="Kekuatan preset" min={0} max={100} value={edit.strength} disabled={off}
+        <Slide label="Kekuatan preset" min={0} max={100} value={edit.strength} disabled={edit.preset === 'original'}
           onChange={(v) => onChange((e) => ({ ...e, strength: Math.round(v) }))} />
+      </View>
+    </>
+  );
+}
+
+export function FramePanel({ image, edit, onChange }: Props & { image?: SkImage }) {
+  const f = edit.frame;
+  const crop = [edit.rotation, edit.zoom, edit.cx, edit.cy, edit.aspect, edit.preset, 'bingkai'].join();
+  const thumbs = useThumbs(image, crop, [undefined, ...FRAMES], (x) => x?.id ?? 'tanpa',
+    (x) => ({ ...edit, text: undefined, frame: x && newFrame(x.id) }));
+  const set = (patch: Partial<Frame>) => onChange((e) => (e.frame ? { ...e, frame: { ...e.frame, ...patch } } : e));
+  return (
+    <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={p.frames}>
+        {[undefined, ...FRAMES].map((x) => {
+          const on = f?.id === x?.id;
+          const name = x?.name ?? 'Tanpa bingkai';
+          return (
+            <Pressable key={name} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected: on }} style={p.frame}
+              onPress={() => onChange((e) => ({ ...e, frame: x && newFrame(x.id) }))}>
+              <View style={[p.frameShot, on && { borderColor: C.green }]}>
+                {thumbs[x?.id ?? 'tanpa'] && <Image source={{ uri: thumbs[x?.id ?? 'tanpa'] }} style={{ flex: 1 }} resizeMode="contain" />}
+              </View>
+              <Text style={[p.frameName, on && { color: C.green }]} numberOfLines={1}>{x?.name ?? 'Tanpa'}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      <View style={p.body}>
+        {!f ? <Note>Pilih bingkai. Ukuran foto di feed tidak berubah.</Note> : (
+          <>
+            {f.id !== 'film' && (
+              <View style={p.swatches}>
+                {FRAME_COLORS.map((c) => (
+                  <Pressable key={c.id} hitSlop={4} accessibilityRole="button" accessibilityLabel={`Bingkai ${c.name}`} accessibilityState={{ selected: f.color === c.id }}
+                    onPress={() => set({ color: c.id })} style={[p.swatch, f.color === c.id && { borderColor: C.green }]}>
+                    <View style={[p.swatchFill, { backgroundColor: c.id }]} />
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            <Labeled label={f.id === 'garis' ? 'Jarak' : 'Tebal'}><Slide label="Tebal bingkai" min={0} max={100} value={f.size} onChange={(v) => set({ size: Math.round(v) })} /></Labeled>
+          </>
+        )}
       </View>
     </>
   );
@@ -54,7 +97,7 @@ export function CropPanel({ edit, onChange, children }: Props & { children?: Rea
         {ASPECTS.map((a) => (
           <Chip key={a.id} title={a.id} sub={a.hint} active={a.id === edit.aspect} onPress={() => onChange((e) => ({ ...e, aspect: a.id }))} />
         ))}
-        <Button title="Putar" onPress={() => onChange((e) => ({ ...e, rotation: ((e.rotation + 1) % 4) as Edit['rotation'], cx: 0.5, cy: 0.5 }))} />
+        <Button title="Putar" icon="rotate-cw" onPress={() => onChange((e) => ({ ...e, rotation: ((e.rotation + 1) % 4) as Edit['rotation'], cx: 0.5, cy: 0.5 }))} />
       </Chips>
       <View style={p.body}><Zoom edit={edit} onChange={onChange} />{children}</View>
     </>
@@ -93,25 +136,20 @@ const Labeled = ({ label, children }: { label: string; children: ReactNode }) =>
   </View>
 );
 
-export function DeleteButton({ onDelete }: { onDelete: () => void }) {
-  const [asking, setAsking] = useState(false);
-  if (!asking) return <View style={{ alignItems: 'flex-start' }}><Button title="Hapus" kind="danger" onPress={() => setAsking(true)} /></View>;
-  return (
-    <Row>
-      <Button title="Batal" onPress={() => setAsking(false)} />
-      <Button title="Ya, hapus dari feed" kind="danger" onPress={onDelete} />
-    </Row>
-  );
-}
-
-export function Tabs<T extends string>({ items, value, onChange }: { items: [T, string][]; value: T; onChange: (t: T) => void }) {
+export type TabItem<T extends string> = [id: T, name: string, icon: IconName];
+export function Tabs<T extends string>({ items, value, onChange }: { items: TabItem<T>[]; value: T; onChange: (t: T) => void }) {
   return (
     <View style={p.tabs} accessibilityRole="tablist">
-      {items.map(([id, name]) => (
-        <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: value === id }} onPress={() => onChange(id)} style={p.tab}>
-          <Text style={[p.tabText, value === id && p.tabActive]}>{name}</Text>
-        </Pressable>
-      ))}
+      {items.map(([id, name, icon]) => {
+        const on = value === id;
+        return (
+          <Pressable key={id} accessibilityRole="tab" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={() => onChange(id)} style={p.tab}>
+            <View style={[p.tabMark, on && { backgroundColor: C.green }]} />
+            <Icon name={icon} size={20} color={on ? C.green : C.dim} />
+            <Text style={[p.tabText, on && p.tabActive]}>{name}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -127,18 +165,26 @@ export const Slide = ({ label, min, max, value, onChange, disabled }: {
   <Slider
     accessibilityLabel={label} style={{ height: 40, width: '100%' }} disabled={disabled}
     minimumValue={min} maximumValue={max} value={value} onValueChange={onChange}
-    minimumTrackTintColor={C.ink} maximumTrackTintColor={C.line} thumbTintColor={C.ink}
+    minimumTrackTintColor={C.green} maximumTrackTintColor={C.line} thumbTintColor={C.green}
   />
 );
 
 const p = StyleSheet.create({
   chips: { gap: 4, paddingHorizontal: 12, alignItems: 'center', height: 64 },
-  body: { paddingHorizontal: 16, paddingTop: 10 },
+  body: { paddingHorizontal: 16, paddingTop: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   value: { fontFamily: F.bold, fontSize: 15, color: C.ink },
-  input: { fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.paper, height: 64, padding: 10, borderRadius: 4, textAlignVertical: 'top' },
-  tabs: { flexDirection: 'row', backgroundColor: C.paper },
-  tab: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
-  tabText: { fontFamily: F.text, fontSize: 16, color: C.dim },
+  input: { fontFamily: F.text, fontSize: 16, color: C.ink, backgroundColor: C.card, height: 64, padding: 10, borderRadius: 4, textAlignVertical: 'top' },
+  frames: { gap: 10, paddingHorizontal: 16, paddingTop: 14 },
+  frame: { width: 80, gap: 5 },
+  frameShot: { height: 96, padding: 5, backgroundColor: C.card, borderRadius: 6, borderWidth: 2, borderColor: 'transparent' },
+  frameName: { fontFamily: F.bold, fontSize: 13, color: C.ink, textAlign: 'center' },
+  swatches: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 2 },
+  swatch: { width: 36, height: 36, borderRadius: 18, padding: 3, borderWidth: 2, borderColor: 'transparent' },
+  swatchFill: { flex: 1, borderRadius: 14, borderWidth: 1, borderColor: C.line },
+  tabs: { flexDirection: 'row', backgroundColor: C.paper, borderTopWidth: 1, borderTopColor: C.card },
+  tab: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  tabMark: { position: 'absolute', top: -1, width: 32, height: 3 },
+  tabText: { fontFamily: F.text, fontSize: 13, color: C.dim },
   tabActive: { fontFamily: F.bold, color: C.green },
 });
