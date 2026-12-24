@@ -35,7 +35,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "postinstall": "node -e \"const f=require('fs');f.mkdirSync('public',{recursive:true});f.copyFileSync('node_modules/canvaskit-wasm/bin/full/canvaskit.wasm','public/canvaskit.wasm')\""
+    "postinstall": "node -e \"const f=require('fs');f.mkdirSync('public',{recursive:true});f.copyFileSync('node_modules/canvaskit-wasm/bin/full/canvaskit.wasm','public/canvaskit.wasm')\"",
+    "build:web": "SELARAS_WEB=1 expo export -p web"
   },
   "private": true
 }

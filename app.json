@@ -47,9 +47,6 @@
           ]
         }
       ]
-    ],
-    "experiments": {
-      "baseUrl": "."
-    }
+    ]
   }
 }
