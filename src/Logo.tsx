@@ -33,8 +33,8 @@ export function Mark({ size, stem = '#fff', bloom = false }: { size: number; ste
 
 /** Tanda dan nama, dipakai di Beranda. */
 export const Logo = ({ size }: { size: number }) => (
-  <View accessible accessibilityRole="header" accessibilityLabel="KenKa" style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.2 }}>
+  <View accessible accessibilityRole="header" accessibilityLabel="KenKa" style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.22 }}>
     <Mark size={size} bloom />
-    <Text style={{ fontFamily: F.title, fontSize: size * 0.98, lineHeight: size * 1.15, letterSpacing: -size * 0.025, color: '#fff' }}>KenKa</Text>
+    <Text style={{ fontFamily: F.title, fontSize: size * 0.8, lineHeight: size, letterSpacing: -size * 0.025, color: '#fff' }}>KenKa</Text>
   </View>
 );
