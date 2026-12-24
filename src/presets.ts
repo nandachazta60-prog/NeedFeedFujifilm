@@ -193,9 +193,9 @@ export const PRESETS: Preset[] = [
     }),
   },
   {
-    id: 'ricoh-flash', group: 'ricoh', name: 'Ricoh GR Flash', note: 'Subjek menyala, latar jatuh gelap',
+    id: 'ricoh-flash', group: 'ricoh', name: 'Ricoh GR Flash', note: 'Subjek terang, latar hitam, warna kalem',
     label: ['#17181A', '#E8452C'],
-    look: look({ gain: 1.6, fall: 0.74, contrast: 0.5, toe: 0.42, shoulder: 0.06, sat: 0.98, shadowTint: [-0.008, 0, 0.012], highTint: [0.0, 0.002, 0.004], bands: { red: [-2, 1.12, -0.02], yellow: [-4, 1, 0], green: [6, 0.84, -0.04], cyan: [4, 0.95, -0.04], blue: [-4, 1.02, -0.045], magenta: [0, 1, 0] }, grain: 0.12 }),
+    look: look({ gain: 1.05, fall: 0.72, contrast: 0.36, toe: 0.56, shoulder: 0.42, sat: 0.86, white: [0.945, 0.945, 0.94], shadowTint: [0.001, -0.001, 0.004], midTint: [0.000, 0.003, -0.028], highTint: [-0.002, 0.001, 0.001], bands: { red: [0, 1, -0.025], yellow: [-9, 0.88, -0.01], green: [6, 0.6, 0.01], cyan: [-8, 0.6, -0.01], blue: [-6, 0.62, -0.03], magenta: [8, 0.8, -0.01] }, grain: 0.24 }),
   },
   {
     id: 'ricoh-flash-malam', group: 'ricoh', name: 'Ricoh Flash Malam', note: 'Latar hampir hitam, warna dingin',
