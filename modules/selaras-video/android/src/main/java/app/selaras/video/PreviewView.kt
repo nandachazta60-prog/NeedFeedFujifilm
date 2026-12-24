@@ -179,7 +179,11 @@ private class Renderer(val context: Context, val handler: Handler, val onTime: (
   private fun open(out: Surface) {
     player = MediaPlayer().apply {
       setSurface(out)
-      setOnPreparedListener { ready = true; sync() }
+      setOnPreparedListener {
+        // Sebelum pernah diputar, seekTo tidak menggambar apa pun. Putar sekejap tanpa suara, lalu jeda.
+        it.setVolume(0f, 0f); it.start(); it.pause()
+        ready = true; sync()
+      }
       setOnSeekCompleteListener { seeking = false; flushSeek() }
       setOnCompletionListener { if (playing) { seek(start); it.start() } }
       setOnErrorListener { _, what, extra -> Log.w("SelarasVideo", "Pemutar gagal: $what $extra"); ready = false; true }

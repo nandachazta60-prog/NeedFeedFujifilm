@@ -6,6 +6,7 @@ import { C, F } from './theme';
 import { frame } from './video';
 
 const COUNT = 8;
+let kept = { uri: '', shots: [] as string[] }; // strip video terakhir, dipakai lagi saat pindah tab
 const GRIP = 16;
 const MIN = 1; // detik
 export const clock = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
@@ -30,17 +31,22 @@ export function Timeline({ uri, clip, mode, playhead, onChange }: {
   onChange: (patch: Partial<Clip>, at: number) => void;
 }) {
   const [width, setWidth] = useState(0);
-  const [shots, setShots] = useState<string[]>([]);
+  const [shots, setShots] = useState<string[]>(() => (kept.uri === uri ? kept.shots : []));
   const held = useRef<Handle>('start');
   const span = Math.max(1, width - GRIP * 2);
   const x = (t: number) => (t / clip.duration) * span;
 
   useEffect(() => {
     let live = true;
+    if (kept.uri !== uri) kept = { uri, shots: [] };
+    const mine = kept;
+    setShots([...mine.shots]);
     (async () => {
-      for (let i = 0; i < COUNT && live; i++) {
+      for (let i = mine.shots.length; i < COUNT && live; i++) {
         const shot = await frame(uri, ((i + 0.5) / COUNT) * clip.duration, 160).catch(() => '');
-        if (live) setShots((s) => [...s.slice(0, i), shot]);
+        if (!live) return;
+        mine.shots[i] = shot;
+        setShots([...mine.shots]);
       }
     })();
     return () => { live = false; };

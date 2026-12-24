@@ -94,10 +94,11 @@ export function ReelEditor({ photo, onDone, onDelete }: {
     setProgress(null);
   };
   const saveCover = async () => {
-    setMessage('');
+    setMessage('Menyimpan cover');
     try {
       const jpeg = renderJpeg(decode(await frame(uri, clip.cover, 4096)), edit, 1080, 95);
       if (Platform.OS === 'web') setResult({ kind: 'cover', uri: `data:image/jpeg;base64,${jpeg}`, mime: 'image/jpeg' });
+      if (Platform.OS === 'web') setMessage('');
       else setMessage(await saveToGallery(jpeg));
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Cover gagal dibuat');
