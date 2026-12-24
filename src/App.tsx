@@ -7,7 +7,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { newEdit, type Clip, type Edit, type Photo } from './edit';
@@ -67,11 +67,20 @@ async function importVideo(a: Picked): Promise<Photo> {
   }
 }
 
+/** File bawaan aplikasi. Di Android rilis, gambar hanya berupa nama resource sehingga harus disalin dulu. */
+async function bundled(module: number) {
+  const a = Asset.fromModule(module);
+  if (Platform.OS === 'android' && !a.localUri?.includes(':')) a.downloaded = false;
+  await a.downloadAsync();
+  return { uri: a.localUri ?? a.uri, width: a.width ?? 0, height: a.height ?? 0 };
+}
+
 /** Huruf untuk teks di foto dan video. */
 async function loadTypeface() {
-  const a = await Asset.fromModule(Archivo_700Bold).downloadAsync();
-  const face = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(a.localUri ?? a.uri));
-  if (face) setTypeface(face);
+  const { uri } = await bundled(Archivo_700Bold);
+  const face = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(uri));
+  if (!face) throw new Error('Huruf tidak bisa dibaca');
+  setTypeface(face);
 }
 
 export default function App() {
@@ -93,7 +102,7 @@ export default function App() {
     (async () => {
       let saved: Photo[] = [];
       try {
-        await loadTypeface().catch(() => {});
+        await loadTypeface().catch((e) => { console.warn('Huruf teks:', e); setMessage('Huruf untuk teks gagal dimuat. Buka ulang aplikasi.'); });
         await storage.init();
         saved = JSON.parse((await storage.loadState()) ?? '[]');
       } catch { setMessage('Feed tersimpan tidak bisa dibaca.'); }
@@ -116,7 +125,7 @@ export default function App() {
       try {
         const item = a.type === 'video' ? await importVideo(a) : await importPhoto(a.uri, a.width, a.height);
         commit([item, ...latest.current]);
-      } catch { failed++; }
+      } catch (e) { console.warn('Impor gagal:', e); failed++; }
     }
     setBusy('');
     if (failed) setMessage(`${failed} file tidak bisa dibuka. Coba simpan ulang sebagai JPEG atau MP4 lalu tambahkan lagi.`);
@@ -130,8 +139,7 @@ export default function App() {
     if (!r.canceled) await importAll(r.assets as Picked[]);
   };
   const samples = async () => {
-    const assets = await Promise.all(SAMPLES.map((m) => Asset.fromModule(m).downloadAsync()));
-    await importAll(assets.map((a) => ({ uri: a.localUri ?? a.uri, width: a.width ?? 0, height: a.height ?? 0 })));
+    try { await importAll(await Promise.all(SAMPLES.map(bundled))); } catch { setMessage('Foto contoh tidak bisa dibuka.'); }
   };
 
   const reEdit = async (edits: Record<string, Edit>) => {

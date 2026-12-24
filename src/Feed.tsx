@@ -57,7 +57,9 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
 
       {photos.length === 0 ? (
         <View style={s.empty}>
-          <View style={s.blank}>{[...Array(6)].map((_, i) => <View key={i} style={s.blankTile} />)}</View>
+          <View style={s.blank}>{[0, 1].map((r) => (
+            <View key={r} style={s.blankRow}>{[0, 1, 2].map((i) => <View key={i} style={s.blankTile} />)}</View>
+          ))}</View>
           <Note>Pilih foto atau video dari galeri. Semuanya langsung memakai warna Classic Negative, lalu bisa Anda ubah satu per satu.</Note>
           <Button title="Coba dengan foto contoh" disabled={!!busy} onPress={onSamples} />
         </View>
@@ -119,8 +121,9 @@ const s = StyleSheet.create({
   mark: { position: 'absolute', top: 8, right: 8, borderLeftWidth: 14, borderTopWidth: 8, borderBottomWidth: 8, borderLeftColor: '#fff', borderTopColor: 'transparent', borderBottomColor: 'transparent' },
   lifted: { position: 'absolute', pointerEvents: 'none', borderWidth: 3, borderColor: '#fff' },
   empty: { padding: 16, gap: 16, alignItems: 'flex-start' },
-  blank: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, width: '100%' },
-  blankTile: { width: '32.5%', aspectRatio: 3 / 4, backgroundColor: '#C3C8C6' },
+  blank: { gap: GAP, width: '100%' },
+  blankRow: { flexDirection: 'row', gap: GAP },
+  blankTile: { flex: 1, aspectRatio: 3 / 4, backgroundColor: '#C3C8C6' },
   status: { position: 'absolute', left: 16, right: 16, bottom: 16, padding: 14, gap: 10, flexDirection: 'row', backgroundColor: C.ink, borderRadius: 4 },
   statusText: { flex: 1, fontFamily: F.text, fontSize: 15, color: '#fff' },
 });
