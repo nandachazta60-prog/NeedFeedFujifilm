@@ -5,7 +5,7 @@ import { isAvailableAsync, shareAsync } from 'expo-sharing';
 function temp(base64: string) {
   const f = new File(Paths.cache, `selaras-${Date.now()}.jpg`);
   f.create();
-  f.write(base64, { encoding: 'base64' });
+  f.writeSync(base64, { encoding: 'base64' });
   return f;
 }
 

@@ -42,9 +42,14 @@ async function importPhoto(uri: string, w: number, h: number): Promise<Photo> {
   const out = await (await job.renderAsync()).saveAsync({ base64: true, compress: 0.95, format: SaveFormat.JPEG });
   const id = newId();
   const src = `${id}.jpg`;
-  await storage.put(src, out.base64!.replace(/^data:[^,]+,/, ''));
-  const edit = newEdit();
-  return { id, src, edit, thumb: await makeThumb(id, src, edit) };
+  try {
+    await storage.put(src, out.base64!.replace(/^data:[^,]+,/, ''));
+    const edit = newEdit();
+    return { id, src, edit, thumb: await makeThumb(id, src, edit) };
+  } catch (e) {
+    await storage.remove(src);
+    throw e;
+  }
 }
 
 type Picked = { uri: string; width: number; height: number; type?: string; file?: Blob; fileName?: string | null };
@@ -53,16 +58,17 @@ async function importVideo(a: Picked): Promise<Photo> {
   const id = newId();
   const ext = /\.(\w{2,4})$/.exec(a.fileName ?? a.uri)?.[1]?.toLowerCase() ?? 'mp4';
   const file = `${id}.${ext}`;
-  await storage.putFile(file, a);
+  const src = `${id}.jpg`;
   try {
+    await storage.putFile(file, a);
     const { width, height, duration } = await video.info(storage.fileUri(file));
-    const src = `${id}.jpg`;
     await storage.put(src, await video.frame(storage.fileUri(file), 0, 1920));
     const edit: Edit = { ...newEdit(), aspect: '9:16' };
     const clip: Clip = { file, width, height, duration, start: 0, end: Math.min(duration, 90), cover: 0, muted: false };
     return { id, src, edit, thumb: await makeThumb(id, src, edit), video: clip };
   } catch (e) {
     await storage.remove(file);
+    await storage.remove(src);
     throw e;
   }
 }

@@ -10,7 +10,7 @@ export async function init() {
 export async function put(name: string, base64: string) {
   const f = new File(dir, name);
   if (!f.exists) f.create();
-  f.write(base64, { encoding: 'base64' });
+  await f.write(base64, { encoding: 'base64' });
 }
 export const read = (name: string) => new File(dir, name).base64();
 export const uri = (name: string) => new File(dir, name).uri;
@@ -23,7 +23,7 @@ export async function loadState(): Promise<string | null> {
 }
 export async function saveState(json: string) {
   if (!stateFile.exists) stateFile.create();
-  stateFile.write(json);
+  stateFile.writeSync(json);
 }
 export async function putFile(name: string, source: { uri: string }) {
   await new File(source.uri).copy(new File(dir, name));
