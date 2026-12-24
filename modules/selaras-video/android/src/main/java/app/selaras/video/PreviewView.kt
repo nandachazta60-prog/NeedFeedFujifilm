@@ -135,6 +135,8 @@ private class Renderer(val context: Context, val handler: Handler, val onTime: (
     frames = SurfaceTexture(textures[0]).also { f ->
       f.setOnFrameAvailableListener({
         if (frames !== f) return@setOnFrameAvailableListener
+        // Gambar baru masuk ke slot tekstur yang sedang aktif, jadi pastikan bukan slot tabel warna.
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         f.updateTexImage(); f.getTransformMatrix(transform); hasFrame = true
         draw()
       }, handler)
@@ -223,6 +225,10 @@ private class Renderer(val context: Context, val handler: Handler, val onTime: (
       GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, SIZE, SIZE * SIZE, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, ByteBuffer.wrap(table))
       lutDirty = false
     }
+    GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[1])
+    GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+    GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textures[0])
     GLES20.glViewport(0, 0, width, height)
     GLES20.glUseProgram(program)
     fun at(name: String) = GLES20.glGetUniformLocation(program, name)
