@@ -108,6 +108,18 @@ class SelarasVideoModule : Module() {
       main.post { active?.cancel(); active = null }
       Unit
     }
+
+    View(PreviewView::class) {
+      Events("onTime")
+      Prop("source") { view: PreviewView, uri: String -> view.source(uri) }
+      Prop("paused") { view: PreviewView, value: Boolean -> view.paused(value) }
+      Prop("muted") { view: PreviewView, value: Boolean -> view.muted(value) }
+      Prop("range") { view: PreviewView, value: List<Double> -> view.range(value[0], value[1]) }
+      Prop("crop") { view: PreviewView, value: List<Double> -> view.crop(FloatArray(4) { value[it].toFloat() }) }
+      AsyncFunction("seek") { view: PreviewView, seconds: Double -> view.seek(seconds) }
+      AsyncFunction("lut") { view: PreviewView, table: ByteArray -> view.lut(table) }
+      OnViewDestroys { view: PreviewView -> view.release() }
+    }
   }
 
   private fun <T> withRetriever(uri: String, use: (MediaMetadataRetriever) -> T): T {
