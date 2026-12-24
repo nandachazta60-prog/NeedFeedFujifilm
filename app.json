@@ -2,7 +2,7 @@
   "expo": {
     "name": "Selaras",
     "slug": "selaras",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.selaras.feed"
+      "package": "app.selaras.feed",
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -31,7 +32,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Selaras memerlukan akses foto untuk mengedit dan menyusun feed Anda.",
+          "photosPermission": "Selaras memerlukan akses foto dan video untuk mengedit dan menyusun feed Anda.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -41,7 +42,8 @@
         {
           "savePhotosPermission": "Selaras menyimpan hasil edit ke galeri Anda.",
           "granularPermissions": [
-            "photo"
+            "photo",
+            "video"
           ]
         }
       ]

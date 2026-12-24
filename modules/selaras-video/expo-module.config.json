@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["SelarasVideoModule"] },
+  "android": { "modules": ["app.selaras.video.SelarasVideoModule"] }
+}

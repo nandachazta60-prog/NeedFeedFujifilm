@@ -21,6 +21,19 @@ export const ADJUSTMENTS = [
 ] as const;
 export type AdjustId = (typeof ADJUSTMENTS)[number]['id'];
 
+export const TEXT_STYLES = [
+  { id: 'putih', name: 'Putih' },
+  { id: 'hitam', name: 'Hitam' },
+  { id: 'kotak', name: 'Kotak' },
+] as const;
+export type Caption = {
+  value: string;
+  y: number; // 0..100, posisi dari atas
+  size: number; // 0..100
+  style: (typeof TEXT_STYLES)[number]['id'];
+};
+export const newCaption = (): Caption => ({ value: '', y: 45, size: 40, style: 'putih' });
+
 export type Edit = {
   preset: string;
   strength: number; // 0..100
@@ -30,6 +43,7 @@ export type Edit = {
   zoom: number; // 1..3
   cx: number; // 0..1, posisi potongan
   cy: number;
+  text?: Caption;
 };
 
 export const newEdit = (preset = 'classic-neg'): Edit => ({
@@ -42,6 +56,17 @@ export const newEdit = (preset = 'classic-neg'): Edit => ({
   aspect: '3:4', rotation: 0, zoom: 1, cx: 0.5, cy: 0.5,
 });
 
-export type Photo = { id: string; src: string; thumb: string; edit: Edit };
+export type Clip = {
+  file: string;
+  width: number; // ukuran tampil, sudah termasuk rotasi
+  height: number;
+  duration: number; // detik
+  start: number;
+  end: number;
+  cover: number; // detik ke berapa yang menjadi cover
+  muted: boolean;
+};
+/** Satu petak di feed. Untuk Reels, src adalah gambar cover dan video berisi klipnya. */
+export type Photo = { id: string; src: string; thumb: string; edit: Edit; video?: Clip };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

@@ -1,6 +1,6 @@
 import {
-  ClipOp, FilterMode, ImageFormat, MipmapMode, Skia, TileMode,
-  type SkCanvas, type SkImage,
+  AlphaType, ClipOp, ColorType, FilterMode, ImageFormat, MipmapMode, Skia, TextAlign, TileMode,
+  type SkCanvas, type SkImage, type SkTypeface, type SkTypefaceFontProvider,
 } from '@shopify/react-native-skia';
 import { Platform } from 'react-native';
 import { type Edit, ratioOf } from './edit';
@@ -128,49 +128,97 @@ half4 main(vec2 p) {
   return half4(half3(clamp(c, 0.0, 1.0)), 1.0);
 }`;
 
-const effect = Skia.RuntimeEffect.Make(source)!;
+export const effect = Skia.RuntimeEffect.Make(source)!;
 
-function uniforms(e: Edit, w: number, h: number): number[] {
+/** clean mematikan grain (dipakai untuk video). Nilai shader dengan nama dan urutan yang sama seperti deklarasi di atas. */
+export function uniformMap(e: Edit, w: number, h: number, clean = false) {
   const a = e.adjust;
   const l = presetById(e.preset).look;
   const b = l.bands;
-  return [
-    w, h,
-    a.exposure, a.contrast, a.highlights, a.shadows, a.temp, a.tint, a.saturation, a.fade, a.grain, a.vignette,
-    e.strength,
-  ].map((v, i) => (i < 2 ? v : v / 100)).concat(
-    [l.contrast, l.toe, l.shoulder, l.sat],
-    l.black, l.white, l.shadowTint, l.highTint,
-    b.red, b.yellow, b.green, b.cyan, b.blue, b.magenta,
-    [l.mono], l.monoMix, [l.grain],
-  );
+  return {
+    size: [w, h],
+    exposure: a.exposure / 100, contrast: a.contrast / 100, highlights: a.highlights / 100, shadows: a.shadows / 100,
+    temp: a.temp / 100, tint: a.tint / 100, saturation: a.saturation / 100,
+    fade: a.fade / 100, grain: a.grain / 100, vignette: a.vignette / 100,
+    strength: e.strength / 100,
+    pContrast: l.contrast, pToe: l.toe, pShoulder: l.shoulder, pSat: l.sat,
+    pBlack: l.black, pWhite: l.white, pShadowTint: l.shadowTint, pHighTint: l.highTint,
+    bands: [...b.red, ...b.yellow, ...b.green, ...b.cyan, ...b.blue, ...b.magenta],
+    pMono: l.mono, pMonoMix: l.monoMix, pGrain: clean ? 0 : l.grain,
+  };
 }
+const uniforms = (e: Edit, w: number, h: number, clean: boolean): number[] => Object.values(uniformMap(e, w, h, clean)).flat();
+
+type Size = { width: number; height: number };
 
 /** Ukuran foto setelah diputar, dan skala agar menutupi bingkai w x h. */
-export function cover(img: SkImage, e: Edit, w: number, h: number) {
+export function cover(img: Size, e: Edit, w: number, h: number) {
   const turned = e.rotation % 2 === 1;
-  const iw = turned ? img.height() : img.width();
-  const ih = turned ? img.width() : img.height();
+  const iw = turned ? img.height : img.width;
+  const ih = turned ? img.width : img.height;
   const scale = Math.max(w / iw, h / ih) * e.zoom;
   return { scale, spareX: iw * scale - w, spareY: ih * scale - h };
 }
+export const sizeOf = (img: SkImage): Size => ({ width: img.width(), height: img.height() });
 
-/** Satu-satunya jalur gambar: dipakai pratinjau, thumbnail, dan hasil akhir. */
-export function drawEdit(canvas: SkCanvas, img: SkImage, e: Edit, x: number, y: number, w: number, h: number) {
+/** Matriks dari piksel gambar ke bingkai w x h. */
+export function placement(img: Size, e: Edit, w: number, h: number) {
   const { scale, spareX, spareY } = cover(img, e, w, h);
   const m = Skia.Matrix();
   m.translate(-spareX * e.cx, -spareY * e.cy);
   m.scale(scale, scale);
-  if (e.rotation === 1) { m.translate(img.height(), 0); m.rotate(Math.PI / 2); }
-  if (e.rotation === 2) { m.translate(img.width(), img.height()); m.rotate(Math.PI); }
-  if (e.rotation === 3) { m.translate(0, img.width()); m.rotate(-Math.PI / 2); }
+  if (e.rotation === 1) { m.translate(img.height, 0); m.rotate(Math.PI / 2); }
+  if (e.rotation === 2) { m.translate(img.width, img.height); m.rotate(Math.PI); }
+  if (e.rotation === 3) { m.translate(0, img.width); m.rotate(-Math.PI / 2); }
+  return m;
+}
+
+let fonts: SkTypefaceFontProvider | null = null;
+export function setTypeface(typeface: SkTypeface) {
+  fonts = Skia.TypefaceFontProvider.Make();
+  fonts.registerFont(typeface, 'Archivo');
+}
+
+export function drawText(canvas: SkCanvas, e: Edit, w: number, h: number) {
+  const t = e.text;
+  if (!t?.value.trim() || !fonts) return;
+  const dark = t.style !== 'putih';
+  const fontSize = w * (0.045 + (t.size / 100) * 0.11);
+  const p = Skia.ParagraphBuilder.Make({ textAlign: TextAlign.Center }, fonts)
+    .pushStyle({
+      fontFamilies: ['Archivo'], fontSize, heightMultiplier: 1.12,
+      color: Skia.Color(dark ? '#18211D' : '#FFFFFF'),
+      shadows: t.style === 'putih' ? [{ color: Skia.Color('rgba(0,0,0,0.45)'), offset: { x: 0, y: fontSize * 0.03 }, blurRadius: fontSize * 0.16 }] : [],
+    })
+    .addText(t.value.trim())
+    .build();
+  const wide = w * 0.84;
+  p.layout(wide);
+  const tall = p.getHeight();
+  const x = (w - wide) / 2;
+  const y = (h - tall) * (0.05 + 0.9 * (t.y / 100));
+  if (t.style === 'kotak') {
+    const paint = Skia.Paint();
+    paint.setColor(Skia.Color('#FFFFFF'));
+    const pad = fontSize * 0.28;
+    for (const r of p.getLineMetrics()) {
+      canvas.drawRect(Skia.XYWHRect(x + r.left - pad, y + r.baseline - r.ascent - pad * 0.25, r.width + pad * 2, r.height + pad * 0.5), paint);
+    }
+  }
+  p.paint(canvas, x, y);
+}
+
+/** Satu-satunya jalur gambar: dipakai pratinjau, thumbnail, dan hasil akhir. */
+export function drawEdit(canvas: SkCanvas, img: SkImage, e: Edit, x: number, y: number, w: number, h: number, clean = false) {
+  const m = placement(sizeOf(img), e, w, h);
   const child = img.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None, m);
   const paint = Skia.Paint();
-  paint.setShader(effect.makeShaderWithChildren(uniforms(e, w, h), [child]));
+  paint.setShader(effect.makeShaderWithChildren(uniforms(e, w, h, clean), [child]));
   canvas.save();
   canvas.translate(x, y);
   canvas.clipRect(Skia.XYWHRect(0, 0, w, h), ClipOp.Intersect, true);
   canvas.drawRect(Skia.XYWHRect(0, 0, w, h), paint);
+  drawText(canvas, e, w, h);
   canvas.restore();
 }
 
@@ -203,7 +251,7 @@ export function shrink(img: SkImage, longEdge: number): SkImage {
 /** Hasil JPEG base64. Lebar mengikuti piksel asli yang tersisa, maksimal maxWidth. */
 export function renderJpeg(img: SkImage, e: Edit, maxWidth: number, quality: number): string {
   const ratio = ratioOf(e.aspect);
-  const native = 1 / cover(img, e, 1, 1 / ratio).scale;
+  const native = 1 / cover(sizeOf(img), e, 1, 1 / ratio).scale;
   const w = Math.max(1, Math.round(Math.min(maxWidth, native)));
   const h = Math.round(w / ratio);
   const surface = makeSurface(w, h);
@@ -213,4 +261,57 @@ export function renderJpeg(img: SkImage, e: Edit, maxWidth: number, quality: num
   const shot = surface.makeImageSnapshot().makeNonTextureImage();
   if (!shot) throw new Error('Foto gagal diproses');
   return shot.encodeToBase64(ImageFormat.JPEG, quality);
+}
+
+const N = 33;
+let ramp: SkImage | null = null;
+
+/** Warna preset dan pengaturan sebagai tabel 33x33x33 (RGBA, merah tercepat) untuk video. */
+export function colorTable(e: Edit): Uint8Array {
+  if (!ramp) {
+    const px = new Uint8Array(N * N * N * 4);
+    const v = (i: number) => Math.round((i * 255) / (N - 1));
+    for (let b = 0, i = 0; b < N; b++) for (let g = 0; g < N; g++) for (let r = 0; r < N; r++) px.set([v(r), v(g), v(b), 255], i++ * 4);
+    ramp = Skia.Image.MakeImage(
+      { width: N, height: N * N, alphaType: AlphaType.Opaque, colorType: ColorType.RGBA_8888 }, Skia.Data.fromBytes(px), N * 4,
+    );
+  }
+  const plain: Edit = {
+    ...e, rotation: 0, zoom: 1, cx: 0, cy: 0, text: undefined, adjust: { ...e.adjust, vignette: 0, grain: 0 },
+  };
+  const surface = Skia.Surface.Make(N, N * N)!;
+  drawEdit(surface.getCanvas(), ramp!, plain, 0, 0, N, N * N, true);
+  surface.flush();
+  const px = surface.makeImageSnapshot().readPixels(0, 0, { width: N, height: N * N, alphaType: AlphaType.Unpremul, colorType: ColorType.RGBA_8888 });
+  return new Uint8Array(px!.buffer as ArrayBuffer, px!.byteOffset, px!.byteLength);
+}
+
+const shade = Skia.RuntimeEffect.Make(`
+uniform vec2 size; uniform float amount;
+half4 main(vec2 p) {
+  return half4(0.0, 0.0, 0.0, amount * 0.75 * smoothstep(0.15, 0.75, length(p / size - 0.5) * 1.05));
+}`)!;
+
+/** Vignette dan teks di atas latar transparan, dipakai pratinjau dan ekspor video. */
+export function drawOverlay(canvas: SkCanvas, e: Edit, w: number, h: number) {
+  if (e.adjust.vignette > 0) {
+    const paint = Skia.Paint();
+    paint.setShader(shade.makeShader([w, h, e.adjust.vignette / 100]));
+    canvas.drawRect(Skia.XYWHRect(0, 0, w, h), paint);
+  }
+  drawText(canvas, e, w, h);
+}
+export function overlayPng(e: Edit, w: number, h: number): string {
+  const surface = Skia.Surface.Make(w, h)!;
+  drawOverlay(surface.getCanvas(), e, w, h);
+  surface.flush();
+  return surface.makeImageSnapshot().encodeToBase64(ImageFormat.PNG, 100);
+}
+
+/** Bagian video yang masuk bingkai, 0..1: x, y, lebar, tinggi. */
+export function cropOf(video: Size, e: Edit, ratio: number): [number, number, number, number] {
+  const { scale, spareX, spareY } = cover(video, e, ratio, 1);
+  const w = video.width * scale;
+  const h = video.height * scale;
+  return [(spareX * e.cx) / w, (spareY * e.cy) / h, ratio / w, 1 / h];
 }

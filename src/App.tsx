@@ -1,5 +1,6 @@
 import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
+import { Skia } from '@shopify/react-native-skia';
 import { Asset } from 'expo-asset';
 import { useFonts } from 'expo-font';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -9,12 +10,14 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { newEdit, type Edit, type Photo } from './edit';
+import { newEdit, type Clip, type Edit, type Photo } from './edit';
 import { Editor } from './Editor';
 import { Feed } from './Feed';
-import { decode, renderJpeg } from './render';
+import { ReelEditor } from './ReelEditor';
+import { decode, renderJpeg, setTypeface } from './render';
 import * as storage from './storage';
 import { C } from './theme';
+import * as video from './video';
 
 const SAMPLES = [
   require('../assets/samples/kopi.jpg'),
@@ -44,6 +47,33 @@ async function importPhoto(uri: string, w: number, h: number): Promise<Photo> {
   return { id, src, edit, thumb: await makeThumb(id, src, edit) };
 }
 
+type Picked = { uri: string; width: number; height: number; type?: string; file?: Blob; fileName?: string | null };
+
+async function importVideo(a: Picked): Promise<Photo> {
+  const id = newId();
+  const ext = /\.(\w{2,4})$/.exec(a.fileName ?? a.uri)?.[1]?.toLowerCase() ?? 'mp4';
+  const file = `${id}.${ext}`;
+  await storage.putFile(file, a);
+  try {
+    const { width, height, duration } = await video.info(storage.fileUri(file));
+    const src = `${id}.jpg`;
+    await storage.put(src, await video.frame(storage.fileUri(file), 0, 1920));
+    const edit: Edit = { ...newEdit(), aspect: '9:16' };
+    const clip: Clip = { file, width, height, duration, start: 0, end: Math.min(duration, 90), cover: 0, muted: false };
+    return { id, src, edit, thumb: await makeThumb(id, src, edit), video: clip };
+  } catch (e) {
+    await storage.remove(file);
+    throw e;
+  }
+}
+
+/** Huruf untuk teks di foto dan video. */
+async function loadTypeface() {
+  const a = await Asset.fromModule(Archivo_700Bold).downloadAsync();
+  const face = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(a.localUri ?? a.uri));
+  if (face) setTypeface(face);
+}
+
 export default function App() {
   const [fontsReady, fontError] = useFonts({ Archivo_500Medium, Archivo_700Bold });
   const [photos, setPhotos] = useState<Photo[] | null>(null);
@@ -63,6 +93,7 @@ export default function App() {
     (async () => {
       let saved: Photo[] = [];
       try {
+        await loadTypeface().catch(() => {});
         await storage.init();
         saved = JSON.parse((await storage.loadState()) ?? '[]');
       } catch { setMessage('Feed tersimpan tidak bisa dibaca.'); }
@@ -77,23 +108,26 @@ export default function App() {
     return () => clearTimeout(t);
   }, [message]);
 
-  const importAll = async (list: { uri: string; width: number; height: number }[]) => {
+  const importAll = async (list: Picked[]) => {
     let failed = 0;
     for (const [i, a] of list.entries()) {
-      setBusy(`Memproses foto ${i + 1} dari ${list.length}`);
+      setBusy(`Memproses ${i + 1} dari ${list.length}`);
       await pause();
-      try { commit([await importPhoto(a.uri, a.width, a.height), ...latest.current]); } catch { failed++; }
+      try {
+        const item = a.type === 'video' ? await importVideo(a) : await importPhoto(a.uri, a.width, a.height);
+        commit([item, ...latest.current]);
+      } catch { failed++; }
     }
     setBusy('');
-    if (failed) setMessage(`${failed} foto tidak bisa dibuka. Coba simpan sebagai JPEG lalu tambahkan lagi.`);
+    if (failed) setMessage(`${failed} file tidak bisa dibuka. Coba simpan ulang sebagai JPEG atau MP4 lalu tambahkan lagi.`);
   };
 
   const add = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'], allowsMultipleSelection: true, orderedSelection: true, quality: 1,
+      mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, orderedSelection: true, quality: 1,
       preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
-    if (!r.canceled) await importAll(r.assets);
+    if (!r.canceled) await importAll(r.assets as Picked[]);
   };
   const samples = async () => {
     const assets = await Promise.all(SAMPLES.map((m) => Asset.fromModule(m).downloadAsync()));
@@ -123,24 +157,49 @@ export default function App() {
     setUndo(before);
   };
 
+  const finishReel = async (p: Photo & { video: Clip }, edit: Edit, clip: Clip) => {
+    setOpenId(null);
+    if (JSON.stringify([edit, clip]) === JSON.stringify([p.edit, p.video])) return;
+    setUndo(null);
+    if (clip.cover !== p.video.cover) {
+      setBusy('Mengambil cover');
+      try {
+        const src = `${p.id}-${newId()}.jpg`;
+        await storage.put(src, await video.frame(storage.fileUri(clip.file), clip.cover, 1920));
+        commit(latest.current.map((x) => (x.id === p.id ? { ...x, src, video: clip } : x)));
+        await storage.remove(p.src);
+      } catch { setMessage('Cover tidak bisa diambil dari video.'); }
+    } else {
+      commit(latest.current.map((x) => (x.id === p.id ? { ...x, video: clip } : x)));
+    }
+    await reEdit({ [p.id]: edit });
+  };
+  const removePhoto = (p: Photo) => {
+    setOpenId(null);
+    commit(latest.current.filter((x) => x.id !== p.id));
+    [p.src, p.thumb, p.video?.file].forEach((f) => { if (f) storage.remove(f); });
+  };
+
   const open = photos?.find((p) => p.id === openId);
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.card }}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <SafeAreaView style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          {!photos || !(fontsReady || fontError) ? <View /> : open ? (
+          {!photos || !(fontsReady || fontError) ? <View /> : open?.video ? (
+            <ReelEditor
+              key={open.id} photo={{ ...open, video: open.video }}
+              onDone={(edit, clip) => finishReel({ ...open, video: open.video! }, edit, clip)}
+              onDelete={() => removePhoto(open)}
+            />
+          ) : open ? (
             <Editor
               key={open.id} photo={open}
               onDone={(edit) => {
                 setOpenId(null);
                 if (JSON.stringify(edit) !== JSON.stringify(open.edit)) { setUndo(null); reEdit({ [open.id]: edit }); }
               }}
-              onDelete={() => {
-                setOpenId(null);
-                commit(latest.current.filter((p) => p.id !== open.id));
-                storage.remove(open.src); storage.remove(open.thumb);
-              }}
+              onDelete={() => removePhoto(open)}
             />
           ) : (
             <Feed

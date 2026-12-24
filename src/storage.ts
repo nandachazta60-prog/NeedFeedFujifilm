@@ -25,3 +25,7 @@ export async function saveState(json: string) {
   if (!stateFile.exists) stateFile.create();
   stateFile.write(json);
 }
+export async function putFile(name: string, source: { uri: string }) {
+  await new File(source.uri).copy(new File(dir, name));
+}
+export const fileUri = (name: string) => new File(dir, name).uri;

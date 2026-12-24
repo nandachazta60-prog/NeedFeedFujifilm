@@ -10,17 +10,21 @@ function temp(base64: string) {
 }
 
 /** Simpan ke galeri. Mengembalikan pesan untuk pengguna. */
-export async function saveToGallery(base64: string): Promise<string> {
+export async function saveFile(uri: string): Promise<string> {
   const { granted } = await requestPermissionsAsync(true);
   if (!granted) return 'Izinkan akses galeri di Pengaturan HP, lalu simpan lagi.';
-  const f = temp(base64);
-  try { await Asset.create(f.uri); } finally { f.delete(); }
+  await Asset.create(uri);
   return 'Tersimpan di galeri';
 }
-
-export async function share(base64: string) {
-  if (!(await isAvailableAsync())) throw new Error('Berbagi tidak tersedia di perangkat ini');
-  await shareAsync(temp(base64).uri, { mimeType: 'image/jpeg', UTI: 'public.jpeg' });
+export async function saveToGallery(base64: string): Promise<string> {
+  const f = temp(base64);
+  try { return await saveFile(f.uri); } finally { f.delete(); }
 }
+
+export async function shareFile(uri: string, mimeType: string) {
+  if (!(await isAvailableAsync())) throw new Error('Berbagi tidak tersedia di perangkat ini');
+  await shareAsync(uri, { mimeType, UTI: mimeType === 'video/mp4' ? 'public.mpeg-4' : 'public.jpeg' });
+}
+export const share = (base64: string) => shareFile(temp(base64).uri, 'image/jpeg');
 export const canShare = true;
-export const download = async (_: string): Promise<string> => '';
+export const download = async (_: string, __ = ''): Promise<string> => '';

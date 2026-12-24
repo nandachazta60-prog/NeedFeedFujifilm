@@ -21,7 +21,7 @@ export function PresetStrip({ image, edit, selected, onSelect }: {
     let timer = setTimeout(function step() {
       const p = PRESETS[i++];
       if (!p) return;
-      const jpeg = renderJpeg(image, { ...edit, aspect: '1:1', preset: p.id, strength: 100 }, 168, 80);
+      const jpeg = renderJpeg(image, { ...edit, aspect: '1:1', preset: p.id, strength: 100, text: undefined }, 168, 80);
       setThumbs((t) => ({ ...t, [p.id]: `data:image/jpeg;base64,${jpeg}` }));
       timer = setTimeout(step, 0);
     }, 200);

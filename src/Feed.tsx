@@ -52,13 +52,13 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
     <View style={{ flex: 1, backgroundColor: C.card }}>
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">Feed</Text>
-        <Button title="Tambah foto" kind="solid" disabled={!!busy} onPress={onAdd} />
+        <Button title="Tambah" kind="solid" disabled={!!busy} onPress={onAdd} />
       </View>
 
       {photos.length === 0 ? (
         <View style={s.empty}>
           <View style={s.blank}>{[...Array(6)].map((_, i) => <View key={i} style={s.blankTile} />)}</View>
-          <Note>Pilih foto dari galeri. Semua foto langsung memakai warna Classic Negative, lalu bisa Anda ubah satu per satu.</Note>
+          <Note>Pilih foto atau video dari galeri. Semuanya langsung memakai warna Classic Negative, lalu bisa Anda ubah satu per satu.</Note>
           <Button title="Coba dengan foto contoh" disabled={!!busy} onPress={onSamples} />
         </View>
       ) : (
@@ -78,7 +78,7 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
                 {width > 0 && photos.map((p, i) => (
                   <Pressable
                     key={p.id} onPress={() => onOpen(p.id)} accessibilityRole="button"
-                    accessibilityLabel={`Edit foto ${i + 1}`}
+                    accessibilityLabel={`Edit ${p.video ? 'Reels' : 'foto'} ${i + 1}`}
                     accessibilityActions={[{ name: 'increment', label: 'Pindah ke belakang' }, { name: 'decrement', label: 'Pindah ke depan' }]}
                     onAccessibilityAction={(e) => {
                       const to = i + (e.nativeEvent.actionName === 'increment' ? 1 : -1);
@@ -87,6 +87,7 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
                     style={{ position: 'absolute', ...place(slot(i)), width: tileW, height: tileH, opacity: drag?.from === i ? 0.3 : 1 }}
                   >
                     <Image source={{ uri: storage.uri(p.thumb) }} style={{ width: tileW, height: tileH, backgroundColor: C.line }} resizeMode="cover" />
+                    {p.video && <View style={s.mark} pointerEvents="none" />}
                   </Pressable>
                 ))}
                 {drag && (
@@ -115,6 +116,7 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   title: { fontFamily: F.bold, fontSize: 34, color: C.ink },
   tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2, paddingBottom: 4 },
+  mark: { position: 'absolute', top: 8, right: 8, borderLeftWidth: 14, borderTopWidth: 8, borderBottomWidth: 8, borderLeftColor: '#fff', borderTopColor: 'transparent', borderBottomColor: 'transparent' },
   lifted: { position: 'absolute', pointerEvents: 'none', borderWidth: 3, borderColor: '#fff' },
   empty: { padding: 16, gap: 16, alignItems: 'flex-start' },
   blank: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, width: '100%' },
