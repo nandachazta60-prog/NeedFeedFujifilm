@@ -15,6 +15,8 @@ import { Editor } from './Editor';
 import { Feed } from './Feed';
 import { ReelEditor } from './ReelEditor';
 import { decode, renderJpeg, setTypeface } from './render';
+import { Schedule } from './Schedule';
+import { canSchedule } from './server';
 import * as storage from './storage';
 import { C } from './theme';
 import * as video from './video';
@@ -93,6 +95,7 @@ export default function App() {
   const [fontsReady, fontError] = useFonts({ Archivo_500Medium, Archivo_700Bold });
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [scheduling, setScheduling] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<Record<string, Edit> | null>(null);
@@ -220,12 +223,15 @@ export default function App() {
               }}
               onDelete={() => removePhoto(open)}
             />
+          ) : scheduling ? (
+            <Schedule photos={photos} onClose={() => setScheduling(false)} />
           ) : (
             <Feed
               photos={photos} busy={busy} message={message} canUndo={!!undo}
               onAdd={add} onSamples={samples} onOpen={(id) => { if (!busy) setOpenId(id); }}
               onMove={(from, to) => { const n = [...latest.current]; n.splice(to, 0, ...n.splice(from, 1)); commit(n); }}
               onPresetAll={presetAll} onUndo={() => { const u = undo; setUndo(null); if (u) reEdit(u); }}
+              onSchedule={canSchedule ? () => setScheduling(true) : undefined}
             />
           )}
         </SafeAreaView>

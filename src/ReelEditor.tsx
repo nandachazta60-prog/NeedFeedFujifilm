@@ -5,7 +5,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { canShare, download, saveFile, saveToGallery, shareFile } from './deliver';
 import { clamp, type Clip, type Edit, type Photo } from './edit';
 import { AdjustPanel, DeleteButton, PresetPanel, Row, Tabs, TextPanel, Zoom } from './panels';
-import { colorTable, cover, cropOf, decode, drawOverlay, overlayPng, renderJpeg, shrink } from './render';
+import { cover, decode, drawOverlay, reelJob, renderJpeg, shrink } from './render';
 import { Stage, VideoResult } from './Stage';
 import * as storage from './storage';
 import { C, F } from './theme';
@@ -82,10 +82,7 @@ export function ReelEditor({ photo, onDone, onDelete }: {
   const makeVideo = async (send: (r: { uri: string; mime: string }) => Promise<string | void>) => {
     setPaused(true); setMessage(''); setProgress(0);
     try {
-      const made = await exportVideo({
-        uri, start: clip.start, end: clip.end, muted: clip.muted,
-        crop: cropOf(clip, edit, RATIO), lut: colorTable(edit), overlay: overlayPng(edit, 1080, 1920), width: 1080, height: 1920,
-      }, setProgress);
+      const made = await exportVideo(reelJob(uri, clip, edit), setProgress);
       if (Platform.OS === 'web') setResult({ kind: 'video', uri: made.uri, mime: made.mime });
       else setMessage((await send(made)) || '');
     } catch (e) {

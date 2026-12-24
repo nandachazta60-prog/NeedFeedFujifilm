@@ -4,7 +4,9 @@ Edit foto dan Reels dengan preset bergaya film, lalu susun feed Instagram. Andro
 
 - `src/presets.ts`: angka tiap preset. Ubah di sini untuk menyetel warna.
 - `src/render.ts`: shader warna, dipakai pratinjau, thumbnail, dan hasil akhir.
-- `src/Feed.tsx`, `src/Editor.tsx`, `src/ReelEditor.tsx`: tiga layar aplikasi.
+- `src/Feed.tsx`, `src/Editor.tsx`, `src/ReelEditor.tsx`: layar edit dan feed.
+- `src/Schedule.tsx`, `src/server.ts`: jadwal posting ke Instagram (hanya di aplikasi HP).
+- `supabase/`: server yang memposting pada jamnya.
 - `modules/selaras-video`: potong, warnai, dan ekspor video MP4 1080x1920 (Android dan iPhone), serta pemutar pratinjau Android.
 - `app.config.js`: pengaturan khusus Android dan web. Build web dengan `npm run build:web`.
 
@@ -17,5 +19,16 @@ npm install
 ```bash
 npx expo start
 ```
+
+## Posting terjadwal
+
+Perlu akun Instagram Kreator atau Bisnis dan satu proyek Supabase.
+
+1. Jalankan `supabase/migrations`, lalu pasang fungsi `supabase/functions/jadwal` dengan verifikasi JWT dimatikan (fungsi memeriksa kodenya sendiri).
+2. Simpan alamat fungsi di Vault dengan nama `alamat_server` (contoh perintahnya ada di akhir migrasi kedua).
+3. Isi dua rahasia Edge Function: `KODE_AKSES` (buatan sendiri, minimal 12 karakter) dan `IG_TOKEN` (kunci dari dasbor aplikasi Meta dengan izin `instagram_business_basic` dan `instagram_business_content_publish`). Server memperpanjang kunci Instagram sendiri.
+4. Untuk mengisi alamat server otomatis di aplikasi, tulis `EXPO_PUBLIC_SELARAS_SERVER=` di `.env.local` sebelum membangun. File itu tidak ikut ke Git.
+
+Jangan pernah menaruh kunci atau kode di repo ini.
 
 Foto contoh di `assets/samples` berasal dari scikit-image (CC0).

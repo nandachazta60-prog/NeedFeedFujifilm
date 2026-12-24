@@ -21,6 +21,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.effect.SingleColorLut
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.DefaultEncoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -28,6 +29,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import androidx.media3.transformer.VideoEncoderSettings
 import com.google.common.collect.ImmutableList
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
@@ -50,6 +52,8 @@ class ExportOptions : Record {
   @Field val overlay: String = ""
   @Field val width: Int = 1080
   @Field val height: Int = 1920
+  /** Bit per detik untuk gambar, 0 berarti pilihan perangkat. */
+  @Field val bitrate: Int = 0
 }
 
 class SelarasVideoModule : Module() {
@@ -167,7 +171,11 @@ class SelarasVideoModule : Module() {
       .build()
     val output = File(context.cacheDir, "selaras-${System.currentTimeMillis()}.mp4")
 
+    val encoder = DefaultEncoderFactory.Builder(context)
+    if (o.bitrate > 0) encoder.setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate(o.bitrate).build())
+
     val transformer = Transformer.Builder(context)
+      .setEncoderFactory(encoder.build())
       .setVideoMimeType(MimeTypes.VIDEO_H264)
       .setAudioMimeType(MimeTypes.AUDIO_AAC)
       .addListener(object : Transformer.Listener {

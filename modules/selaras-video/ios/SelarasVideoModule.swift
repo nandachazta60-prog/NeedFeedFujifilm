@@ -14,6 +14,8 @@ struct ExportOptions: Record {
   @Field var overlay: String = ""
   @Field var width: Int = 1080
   @Field var height: Int = 1920
+  /// Bit per detik untuk gambar, 0 berarti pilihan perangkat.
+  @Field var bitrate: Int = 0
 }
 
 final class VideoException: GenericException<String> {
@@ -106,6 +108,7 @@ public class SelarasVideoModule: Module {
     session.outputURL = output
     session.outputFileType = .mp4
     session.shouldOptimizeForNetworkUse = true
+    if o.bitrate > 0 { session.fileLengthLimit = Int64(Double(o.bitrate + 200_000) / 8 * (o.end - o.start)) }
     session.timeRange = CMTimeRange(
       start: CMTime(seconds: o.start, preferredTimescale: 600), end: CMTime(seconds: o.end, preferredTimescale: 600))
     if o.muted {

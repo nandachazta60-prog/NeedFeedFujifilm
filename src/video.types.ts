@@ -9,4 +9,5 @@ export type ExportJob = {
   overlay: string; // PNG base64
   width: number;
   height: number;
+  bitrate?: number; // bit per detik; kosong berarti pilihan perangkat
 };

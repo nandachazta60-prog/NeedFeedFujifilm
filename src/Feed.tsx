@@ -9,10 +9,10 @@ import { Button, Note } from './ui';
 
 const GAP = 2;
 
-export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen, onMove, onPresetAll, onUndo }: {
+export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen, onMove, onPresetAll, onUndo, onSchedule }: {
   photos: Photo[]; busy: string; message: string; canUndo: boolean;
   onAdd: () => void; onSamples: () => void; onOpen: (id: string) => void;
-  onMove: (from: number, to: number) => void; onPresetAll: (preset: string) => void; onUndo: () => void;
+  onMove: (from: number, to: number) => void; onPresetAll: (preset: string) => void; onUndo: () => void; onSchedule?: () => void;
 }) {
   const [width, setWidth] = useState(0);
   const [matching, setMatching] = useState(false);
@@ -52,7 +52,10 @@ export function Feed({ photos, busy, message, canUndo, onAdd, onSamples, onOpen,
     <View style={{ flex: 1, backgroundColor: C.card }}>
       <View style={s.head}>
         <Text style={s.title} accessibilityRole="header">Feed</Text>
-        <Button title="Tambah" kind="solid" disabled={!!busy} onPress={onAdd} />
+        <View style={{ flexDirection: 'row' }}>
+          {onSchedule && <Button title="Jadwal" disabled={!!busy} onPress={onSchedule} />}
+          <Button title="Tambah" kind="solid" disabled={!!busy} onPress={onAdd} />
+        </View>
       </View>
 
       {photos.length === 0 ? (

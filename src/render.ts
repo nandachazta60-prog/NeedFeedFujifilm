@@ -3,7 +3,7 @@ import {
   type SkCanvas, type SkImage, type SkTypeface, type SkTypefaceFontProvider,
 } from '@shopify/react-native-skia';
 import { Platform } from 'react-native';
-import { type Edit, ratioOf } from './edit';
+import { type Clip, type Edit, ratioOf } from './edit';
 import { presetById } from './presets';
 
 const source = `
@@ -253,7 +253,7 @@ export function renderJpeg(img: SkImage, e: Edit, maxWidth: number, quality: num
   const ratio = ratioOf(e.aspect);
   const native = 1 / cover(sizeOf(img), e, 1, 1 / ratio).scale;
   const w = Math.max(1, Math.round(Math.min(maxWidth, native)));
-  const h = Math.round(w / ratio);
+  const h = Math.floor(w / ratio); // ke bawah, karena Instagram menolak foto yang sedikit saja lebih tinggi dari 4:5
   const surface = makeSurface(w, h);
   if (!surface) throw new Error('Memori tidak cukup untuk memproses foto');
   drawEdit(surface.getCanvas(), img, e, 0, 0, w, h);
@@ -315,3 +315,9 @@ export function cropOf(video: Size, e: Edit, ratio: number): [number, number, nu
   const h = video.height * scale;
   return [(spareX * e.cx) / w, (spareY * e.cy) / h, ratio / w, 1 / h];
 }
+
+/** Semua yang dibutuhkan untuk membuat Reels 1080x1920. */
+export const reelJob = (uri: string, clip: Clip, e: Edit) => ({
+  uri, start: clip.start, end: clip.end, muted: clip.muted,
+  crop: cropOf(clip, e, 9 / 16), lut: colorTable(e), overlay: overlayPng(e, 1080, 1920), width: 1080, height: 1920,
+});
