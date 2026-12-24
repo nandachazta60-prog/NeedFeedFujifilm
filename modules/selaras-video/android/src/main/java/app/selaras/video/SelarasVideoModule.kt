@@ -19,6 +19,7 @@ import androidx.media3.effect.Crop
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.SingleColorLut
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -133,7 +134,7 @@ class SelarasVideoModule : Module() {
     if (o.overlay.isNotEmpty()) {
       val png = Base64.decode(o.overlay, Base64.DEFAULT)
       val bitmap = BitmapFactory.decodeByteArray(png, 0, png.size)
-      effects += OverlayEffect(ImmutableList.of(BitmapOverlay.createStaticBitmapOverlay(bitmap)))
+      effects += OverlayEffect(ImmutableList.of<TextureOverlay>(BitmapOverlay.createStaticBitmapOverlay(bitmap)))
     }
     val item = MediaItem.Builder()
       .setUri(o.uri)
