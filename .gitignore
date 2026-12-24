@@ -44,3 +44,6 @@ public/canvaskit.wasm
 
 modules/*/android/build/
 modules/*/android/.cxx/
+public/ort.js
+public/ort.wasm
+public/u2netp.onnx

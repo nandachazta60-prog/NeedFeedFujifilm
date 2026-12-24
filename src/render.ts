@@ -371,7 +371,7 @@ export function drawEdit(canvas: SkCanvas, img: SkImage, e: Edit, x: number, y: 
 }
 
 // Di web, tiap surface GPU memakan satu konteks WebGL yang jumlahnya terbatas.
-const makeSurface = (w: number, h: number) =>
+export const makeSurface = (w: number, h: number) =>
   (Platform.OS === 'web' ? Skia.Surface.Make(w, h) : Skia.Surface.MakeOffscreen(w, h));
 
 export function decode(base64: string): SkImage {

@@ -24,6 +24,8 @@ import { Schedule } from './Schedule';
 import { canSchedule } from './server';
 import { Soon } from './Soon';
 import * as storage from './storage';
+import { StreetFilm, type Source } from './StreetFilm';
+import { Templates } from './Templates';
 import { C } from './theme';
 import { Toast } from './ui';
 import * as video from './video';
@@ -60,9 +62,17 @@ async function importPhoto(uri: string, w: number, h: number, edit = newEdit()):
   }
 }
 
+/** Foto galeri untuk template: orientasi diluruskan dan dikecilkan, tidak masuk ke feed. */
+async function readSource(a: { uri: string; width: number; height: number }): Promise<Source> {
+  const job = ImageManipulator.manipulate(a.uri);
+  if (Math.max(a.width, a.height) > 2048) job.resize(a.width >= a.height ? { width: 2048 } : { height: 2048 });
+  const out = await (await job.renderAsync()).saveAsync({ base64: true, compress: 0.95, format: SaveFormat.JPEG });
+  return { id: newId(), jpeg: out.base64!.replace(/^data:[^,]+,/, '') };
+}
+
 type Picked = { uri: string; width: number; height: number; type?: string; file?: Blob; fileName?: string | null };
 
-async function importVideo(a: Picked): Promise<Photo> {
+async function importVideo(a: Picked, preset?: string): Promise<Photo> {
   const id = newId();
   const ext = /\.(\w{2,4})$/.exec(a.fileName ?? a.uri)?.[1]?.toLowerCase() ?? 'mp4';
   const file = `${id}.${ext}`;
@@ -71,7 +81,7 @@ async function importVideo(a: Picked): Promise<Photo> {
     await storage.putFile(file, a);
     const { width, height, duration } = await video.info(storage.fileUri(file));
     await storage.put(src, await video.frame(storage.fileUri(file), 0, 1920));
-    const edit: Edit = { ...newEdit(), aspect: '9:16' };
+    const edit: Edit = { ...newEdit(preset), aspect: '9:16' };
     const clip: Clip = { file, width, height, duration, start: 0, end: Math.min(duration, 90), cover: 0, muted: false };
     return { id, src, edit, thumb: await makeThumb(id, src, edit), video: clip };
   } catch (e) {
@@ -109,6 +119,7 @@ export default function App() {
   const [scheduling, setScheduling] = useState(false);
   const [page, setPage] = useState<Page>('beranda');
   const [camera, setCamera] = useState<string | null>(null); // id kamera klasik yang sedang dipakai
+  const [street, setStreet] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<Record<string, Edit> | null>(null);
@@ -166,6 +177,16 @@ export default function App() {
       setMessage('Galeri tidak bisa membuka file itu. Coba pilih file lain.');
     }
   };
+  const pickForTemplate = async (max: number): Promise<Source[]> => {
+    const r = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'], allowsMultipleSelection: true, orderedSelection: true, selectionLimit: max, quality: 1,
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    });
+    const out: Source[] = [];
+    for (const a of r.canceled ? [] : r.assets.slice(0, max)) out.push(await readSource(a));
+    return out;
+  };
+  const addResult = (item: Photo) => { setUndo(null); commit([item, ...latest.current]); setStreet(false); setPage('feed'); };
   const samples = async () => {
     try { await importAll(await Promise.all(SAMPLES.map(bundled))); } catch { setMessage('Foto contoh tidak bisa dibuka.'); }
   };
@@ -222,7 +243,7 @@ export default function App() {
   };
 
   const open = photos?.find((p) => p.id === openId);
-  const home = !open && !scheduling && camera === null;
+  const home = !open && !scheduling && camera === null && !street;
   const dark = camera !== null && !open;
   // Tombol kembali Android: dari halaman lain ke Beranda dulu, baru keluar.
   useEffect(() => {
@@ -255,6 +276,17 @@ export default function App() {
             />
           ) : scheduling ? (
             <Schedule photos={photos} onClose={() => setScheduling(false)} />
+          ) : street ? (
+            <StreetFilm
+              photos={photos} pickGallery={pickForTemplate} onClose={() => setStreet(false)}
+              onAddVideo={async (v) => addResult(await importVideo({ ...v, type: 'video', fileName: 'street-film.mp4' }, 'original'))}
+              onAddPhoto={async (jpeg, aspect) => {
+                const id = newId();
+                const edit: Edit = { ...newEdit('original'), aspect };
+                await storage.put(`${id}.jpg`, jpeg);
+                addResult({ id, src: `${id}.jpg`, edit, thumb: await makeThumb(id, `${id}.jpg`, edit) });
+              }}
+            />
           ) : camera !== null ? (
             <Camera
               start={camera} last={photos[0]} onClose={() => setCamera(null)} onGallery={add}
@@ -271,13 +303,13 @@ export default function App() {
           ) : (
             <>
               <View style={{ flex: 1 }}>
-                {page === 'beranda' ? <Home photos={photos} busy={!!busy} onAdd={() => add()} onSamples={samples} onOpen={openItem} onFeed={() => setPage('feed')} onCamera={setCamera} onSchedule={onSchedule} /> : <Soon page={page} />}
+                {page === 'beranda' ? <Home photos={photos} busy={!!busy} onAdd={() => add()} onSamples={samples} onOpen={openItem} onFeed={() => setPage('feed')} onCamera={setCamera} onSchedule={onSchedule} /> : page === 'template' ? <Templates onStreet={() => setStreet(true)} /> : <Soon />}
               </View>
               {nav}
             </>
           )}
           {home && photos && <Toast busy={busy} message={message} />}
-          <SafeAreaView edges={['bottom']} style={{ backgroundColor: open ? C.paper : dark ? '#101412' : C.card }} />
+          <SafeAreaView edges={['bottom']} style={{ backgroundColor: open || street ? C.paper : dark ? '#101412' : C.card }} />
         </SafeAreaView>
       </SafeAreaProvider>
     </GestureHandlerRootView>

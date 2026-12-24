@@ -61,6 +61,8 @@ class SelarasVideoModule : Module() {
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
   private val main = Handler(Looper.getMainLooper())
   private var active: Transformer? = null
+  private var film: Film? = null
+  private var matte: Matte? = null
 
   override fun definition() = ModuleDefinition {
     Name("SelarasVideo")
@@ -112,6 +114,25 @@ class SelarasVideoModule : Module() {
       main.post { active?.cancel(); active = null }
       Unit
     }
+
+    AsyncFunction("segment") { rgba: ByteArray -> (matte ?: Matte(context).also { matte = it }).run(rgba) }
+
+    AsyncFunction("film") { options: FilmOptions, frames: ByteArray ->
+      if (film != null) throw CodedException("Masih ada video yang diproses")
+      val job = Film(context, options, frames) { sendEvent("onProgress", mapOf("value" to it)) }
+      film = job
+      try {
+        Uri.fromFile(job.run()).toString()
+      } catch (e: InterruptedException) {
+        throw CodedException("Dibatalkan")
+      } catch (e: Exception) {
+        throw CodedException("Video gagal dibuat: ${e.message}", e)
+      } finally {
+        film = null
+      }
+    }
+
+    Function("cancelFilm") { film?.cancelled = true }
 
     View(PreviewView::class) {
       Events("onTime")

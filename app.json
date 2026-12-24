@@ -27,6 +27,7 @@
       "name": "KenKa"
     },
     "plugins": [
+      "./plugins/small-apk",
       "expo-asset",
       "expo-font",
       [
